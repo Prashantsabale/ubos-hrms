@@ -1,6 +1,7 @@
 package com.ubos.hr.data
 
 import com.ubos.hr.domain.Money
+import com.ubos.hr.domain.ScopedTarget
 import java.math.BigDecimal
 
 data class Employee(
@@ -10,8 +11,8 @@ data class Employee(
     val salary: BigDecimal = Money.ZERO,
     val hireDate: String,
     val employeeCode: String = "",
-    val branchId: String = "",
-    val departmentId: String = "",
+    override val branchId: String = "",
+    override val departmentId: String = "",
     val designation: String = "",
     val roleName: String = "Employee (System)",
     val active: Boolean = true,
@@ -25,9 +26,9 @@ data class Employee(
     val specialAllowance: BigDecimal = Money.ZERO,
     val incentive: BigDecimal = Money.ZERO,
     val revision: Long = 1,
-)
-
-interface ScopedEmployee : com.ubos.hr.domain.ScopedTarget
+) : ScopedTarget {
+    override val employeeId: Long get() = id
+}
 
 data class RetailItem(
     val id: Long,

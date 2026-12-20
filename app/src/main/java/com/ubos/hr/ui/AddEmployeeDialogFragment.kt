@@ -49,7 +49,7 @@ class AddEmployeeDialogFragment : DialogFragment() {
         binding.branchInput.setText(e?.branchId ?: "B1", false)
 
         return AlertDialog.Builder(requireContext())
-            .setTitle(if (e == null) R.string.fab_add else "Edit employee")
+            .setTitle(if (e == null) getString(R.string.fab_add) else "Edit employee")
             .setView(binding.root)
             .setPositiveButton(R.string.btn_save, null)
             .setNegativeButton(R.string.btn_cancel, null)

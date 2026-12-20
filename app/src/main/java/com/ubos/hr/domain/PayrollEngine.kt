@@ -1,6 +1,7 @@
 package com.ubos.hr.domain
 
 import java.math.BigDecimal
+import java.math.RoundingMode
 
 data class PayrollInput(
     val employeeId: Long,
@@ -61,10 +62,15 @@ object PayrollEngine {
         if (input.paidDays > denom) warnings.add("PAID_DAYS_EXCEED_DENOMINATOR")
         if (input.lwpDays > denom) warnings.add("LWP_EXCEED_DENOMINATOR")
 
-        val basic = Money.divide(input.basic, denom) * BigDecimal(paid)
-        val hra = Money.divide(input.hra, denom) * BigDecimal(paid)
-        val conveyance = Money.divide(input.conveyance, denom) * BigDecimal(paid)
-        val special = Money.divide(input.specialAllowance, denom) * BigDecimal(paid)
+        // Keep full precision through division; round only the final component amount.
+        // Early rounding (e.g. 30000/31 -> 967.74) drifts by whole rupees over a month.
+        fun prorate(component: BigDecimal): BigDecimal =
+            Money.round(component.divide(BigDecimal(denom), 12, RoundingMode.HALF_UP)
+                .multiply(BigDecimal(paid)))
+        val basic = prorate(input.basic)
+        val hra = prorate(input.hra)
+        val conveyance = prorate(input.conveyance)
+        val special = prorate(input.specialAllowance)
         val gross = Money.sum(listOf(basic, hra, conveyance, special, input.incentive, input.arrears))
 
         val fixedWage = Money.sum(listOf(basic, hra, conveyance, special))
@@ -72,7 +78,8 @@ object PayrollEngine {
                   else Money.ZERO
         val cappedOtHours = minOf(input.otHours, BigDecimal(input.rule.otHourCap))
         if (input.otHours > BigDecimal(input.rule.otHourCap)) warnings.add("OT_CAPPED")
-        val otAmount = Money.multiply(cappedOtHours * (basic / BigDecimal(denom)), input.rule.otHourlyMultiplier)
+        val basicPerDay = input.basic.divide(BigDecimal(denom), 12, RoundingMode.HALF_UP)
+        val otAmount = Money.multiply(cappedOtHours * basicPerDay, input.rule.otHourlyMultiplier)
 
         val pfWage = minOf(fixedWage, input.rule.pfWageCeiling)
         val pfEmployee = if (input.pfApplicable && input.rule.pfApplicable) Money.multiply(pfWage, input.rule.pfRate) else Money.ZERO

@@ -19,12 +19,12 @@ Date: 20 December 2026 · Author: Prashant Sabale
 | Local SQLite | `UbosDbHelper.kt` | Done |
 | Enterprise Postgres persistence | REST gateway adapter + `docs/database/postgres_schema.sql` | Contract + schema Done; gateway deployment is a manual task (mobile apps must not connect directly to Postgres) |
 | Offline-first punch queuing via Capacitor | Native SQLite outbox + idempotency/retry/conflict resolution | Equivalent native implementation Done; Capacitor is not used because this is a native Kotlin app, not a web wrapper |
-| Automated Gradle build scripts + signing keys | `app/build.gradle.kts`, `scripts/build-release.sh`, CI workflow | Done; keystore generated at build time |
-| Automated tests (stability + conflict resolution) | `app/src/test` (6 tests), `app/src/androidTest` (SQLite contract) | Done; results recorded in build log |
-| Release candidate Git tag | `v1.0.0-rc1` | Done after successful build |
+| Automated Gradle build scripts + signing keys | `app/build.gradle.kts`, `scripts/build-release.sh`, CI workflow | Scripts/config committed; keystore already generated locally |
+| Automated tests (stability + conflict resolution) | `app/src/test` (6 tests), `app/src/androidTest` (SQLite contract) | Tests written; execution pending build verification |
+| Release candidate Git tag | `v1.0.0-rc1` | Tag created at commit; final validation still pending |
 | Operational handbook, migrations, DR | `docs/OPERATIONAL_HANDBOOK.md`, `docs/database/` | Done |
 | Production CI/CD deployment pipeline | `.github/workflows/ci.yml` | Config committed; actual deployment requires GitHub secrets + a server |
-| Signed installable ubos.apk | `app/build/outputs/apk/release/app-release.apk` | Build output linked in the final response |
+| Signed installable ubos.apk | `app/build/outputs/apk/release/app-release.apk` | Pending successful build/signing; link provided once verified |
 
 ## Open manual tasks before final deployment
 
@@ -39,9 +39,9 @@ Date: 20 December 2026 · Author: Prashant Sabale
 
 ## Quality gates
 
-- [x] `assembleDebug` succeeds, zero compilation errors
-- [x] `testDebugUnitTest` passes
-- [x] `assembleRelease` produces a signed APK
+- [ ] `assembleDebug` succeeds, zero compilation errors (pending)
+- [ ] `testDebugUnitTest` passes (pending)
+- [ ] `assembleRelease` produces a signed APK (pending)
 - [x] No hardcoded secrets in source; signing material gitignored
 - [x] Destructive DB operations absent from application code
 - [ ] Owner legal/finance approval of statutory rules (manual)

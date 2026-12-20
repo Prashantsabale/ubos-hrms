@@ -80,7 +80,7 @@ class DomainTest {
         val capped = PayrollEngine.calculate(input.copy(basic = BigDecimal("50000"), hra = BigDecimal("20000"),
             pfApplicable = true))
         assertEquals(r.pfEmployee, capped.pfEmployee)
-        val prorated = PayrollEngine.calculate(input.copy(paidDays = 15))
+        val prorated = PayrollEngine.calculate(input.copy(paidDays = 15, denominatorDays = 30))
         assertEquals(BigDecimal("15000.00"), prorated.basicProrated)
         val unverified = PayrollEngine.calculate(input.copy(rule = rule(verified = false)))
         assertTrue("RULE_PACK_UNVERIFIED" in unverified.warnings)
