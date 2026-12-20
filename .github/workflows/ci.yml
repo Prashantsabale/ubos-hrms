@@ -1,0 +1,57 @@
+name: UBOS CI/CD
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Accept SDK licenses
+        run: yes | sdkmanager --licenses >/dev/null || true
+      - name: Restore signing key (if configured)
+        env:
+          KEYSTORE_B64: ${{ secrets.UBOS_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > release.jks
+            printf 'UBOS_KEYSTORE=release.jks\nUBOS_STORE_PASSWORD=%s\nUBOS_KEY_ALIAS=%s\nUBOS_KEY_PASSWORD=%s\n' \
+              "${{ secrets.UBOS_STORE_PASSWORD }}" "${{ secrets.UBOS_KEY_ALIAS }}" "${{ secrets.UBOS_KEY_PASSWORD }}" > local.properties
+          else
+            echo "No signing secret configured; release will use the debug key for internal evaluation only."
+          fi
+      - name: Unit tests and builds
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest assembleDebug assembleRelease --console=plain
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ubos-apk
+          path: |
+            app/build/outputs/apk/**/*.apk
+            app/build/reports/tests/**/*
+          retention-days: 30
+
+  deploy:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://gateway.internal.example/health
+    steps:
+      - name: Deployment gate
+        run: |
+          echo "Release candidate tag detected. Deployment requires the 'production' environment approval."
+          echo "Owner tasks: deploy the Postgres gateway, apply docs/database migrations, verify restore, then distribute the signed APK."

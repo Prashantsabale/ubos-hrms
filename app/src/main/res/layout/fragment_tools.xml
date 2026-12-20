@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Operations tools" android:textSize="18sp" android:textStyle="bold" />
+
+        <Button android:id="@+id/btnRetail" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Retail audit checklists" />
+        <Button android:id="@+id/btnMasters" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Master Studio (no-code)" />
+        <Button android:id="@+id/btnSync" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Offline sync &amp; Postgres gateway" />
+        <Button android:id="@+id/btnAudit" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Audit trail" />
+        <Button android:id="@+id/btnRoles" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Roles &amp; scopes" />
+    </LinearLayout>
+</ScrollView>

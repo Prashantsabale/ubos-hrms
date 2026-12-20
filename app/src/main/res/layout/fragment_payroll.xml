@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Payroll · 1,000-head engine · 19-point Smart Audit"
+            android:textSize="18sp" android:textStyle="bold" />
+
+        <EditText android:id="@+id/periodInput" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="Period YYYY-MM" android:inputType="date" />
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <Button android:id="@+id/runButton" android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:text="Run" android:textSize="12sp" />
+            <Button android:id="@+id/finalizeButton" android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:text="Finalize" android:textSize="12sp" />
+        </LinearLayout>
+
+        <EditText android:id="@+id/sourceInput" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:hint="Official statutory source reference" />
+        <Button android:id="@+id/verifyButton" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="Attest rule pack (owner action)" android:textSize="12sp" />
+
+        <TextView android:id="@+id/statusText" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:textColor="@color/ubos_red" />
+        <TextView android:id="@+id/runsText" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:lineSpacingExtra="4dp" />
+        <TextView android:id="@+id/outputText" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:lineSpacingExtra="3dp" android:textSize="12sp" />
+    </LinearLayout>
+</ScrollView>

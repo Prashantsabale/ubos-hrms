@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">UBOS</string>
+    <string name="toolbar_title">UBOS – Employee Hub</string>
+    <string name="fab_add">Add Employee</string>
+    <string name="txt_name">Name</string>
+    <string name="txt_position">Position</string>
+    <string name="txt_salary">Salary</string>
+    <string name="txt_hire_date">Hire Date</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_people">People</string>
+    <string name="nav_attendance">Attendance</string>
+    <string name="nav_payroll">Payroll</string>
+    <string name="nav_tools">Tools</string>
+</resources>

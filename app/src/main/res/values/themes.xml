@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.UBOS" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/ubos_red</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorSecondary">@color/ubos_red_dark</item>
+        <item name="android:colorBackground">@color/ubos_surface</item>
+        <item name="android:textColorPrimary">@color/ubos_ink</item>
+        <item name="android:textColorSecondary">@color/ubos_muted</item>
+    </style>
+</resources>
