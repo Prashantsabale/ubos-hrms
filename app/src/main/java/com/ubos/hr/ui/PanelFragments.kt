@@ -218,7 +218,7 @@ class AuditLogFragment : PanelFragment() {
             activity?.runOnUiThread {
                 panel.panelOutput.text = events.joinToString("\n") {
                     "${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(it.ts))} " +
-                        "${it.action} ${it.entity}:${it.entity_id} by ${it.actor} (${it.role}) — ${it.detail}"
+                        "${it.action} ${it.entity}:${it.entityId} by ${it.actor} (${it.role}) — ${it.detail}"
                 }.ifBlank { "No audit events recorded yet" }
             }
         }

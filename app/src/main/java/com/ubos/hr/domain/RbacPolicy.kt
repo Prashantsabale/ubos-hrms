@@ -130,7 +130,7 @@ object RbacPolicy {
     fun canAssign(actorRole: String, targetRole: String): Boolean {
         val actor = role(actorRole).permissions
         val target = role(targetRole).permissions
-        return target.isSubsetOf(actor)
+        return target.all { it in actor }
     }
 
     fun inScope(roleName: String, actor: ActorContext, target: ScopedTarget): Boolean {
