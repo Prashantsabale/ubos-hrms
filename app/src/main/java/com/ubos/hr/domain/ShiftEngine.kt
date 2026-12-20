@@ -68,9 +68,6 @@ object ShiftEngine {
         // Duplicate punches (same employee, same millisecond, same source) are ignored and flagged.
         val unique = punches.distinctBy { Triple(it.employeeId, it.epochMillis, it.source) }
         if (unique.size != punches.size) flags.add("DUPLICATE_PUNCH")
-        if (unique.isEmpty() && overlay == null) {
-            return AttendanceResult(day, "ABSENT", flags = flags + "NO_PUNCH")
-        }
         if (overlay?.type == "HOLIDAY") return AttendanceResult(day, "HOLIDAY", paidDays = 1.0, flags = flags)
         if (overlay?.type == "LEAVE") {
             return AttendanceResult(day, "LEAVE", paidDays = if (overlay.paid) 1.0 else 0.0, flags = flags)
@@ -86,6 +83,9 @@ object ShiftEngine {
         if (day in policy.holidays) return AttendanceResult(day, "HOLIDAY", paidDays = 1.0, flags = flags + "HOLIDAY")
         if (dayOfWeek(day, tz) in policy.weeklyOffDays) {
             return AttendanceResult(day, "WEEKLY_OFF", paidDays = 1.0, flags = flags + "WEEKLY_OFF")
+        }
+        if (unique.isEmpty() && overlay == null) {
+            return AttendanceResult(day, "ABSENT", flags = flags + "NO_PUNCH")
         }
         if (unique.isEmpty()) return AttendanceResult(day, "MISSING_PUNCH", flags = flags + "NO_PUNCH")
         if (unique.size == 1) return AttendanceResult(day, "MISSING_PUNCH",
