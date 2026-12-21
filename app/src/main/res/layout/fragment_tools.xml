@@ -1,26 +1,138 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/ubos_surface_variant"
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="14dp">
 
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="Operations tools" android:textSize="18sp" android:textStyle="bold" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Operations &amp; configuration"
+            style="@style/Ubos.SectionTitle" />
 
-        <Button android:id="@+id/btnRetail" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="Retail audit checklists" />
-        <Button android:id="@+id/btnMasters" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="Master Studio (no-code)" />
-        <Button android:id="@+id/btnSync" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="Offline sync &amp; Postgres gateway" />
-        <Button android:id="@+id/btnAudit" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="Audit trail" />
-        <Button android:id="@+id/btnRoles" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="Roles &amp; scopes" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Every card below opens a working screen."
+            android:textColor="@color/ubos_muted"
+            android:textSize="12sp" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardRetail"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp"
+            android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground"
+            app:cardCornerRadius="16dp" app:cardElevation="2dp"
+            app:strokeColor="@color/ubos_track" app:strokeWidth="1dp">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical" android:padding="14dp">
+                <ImageView android:layout_width="34dp" android:layout_height="34dp" android:src="@drawable/ic_retail"
+                    android:tint="@color/ubos_red" android:contentDescription="Retail" />
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_marginStart="12dp" android:orientation="vertical">
+                    <TextView android:text="Retail checklist" android:textColor="@color/ubos_ink" android:textSize="15sp" android:textStyle="bold" />
+                    <TextView android:text="@string/retail_desc" android:textColor="@color/ubos_muted" android:textSize="12sp" />
+                </LinearLayout>
+                <TextView android:text="›" android:textColor="@color/ubos_red" android:textSize="24sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardMasters"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp"
+            android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground"
+            app:cardCornerRadius="16dp" app:cardElevation="2dp"
+            app:strokeColor="@color/ubos_track" app:strokeWidth="1dp">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical" android:padding="14dp">
+                <ImageView android:layout_width="34dp" android:layout_height="34dp" android:src="@drawable/ic_master"
+                    android:tint="@color/ubos_red" android:contentDescription="Master Studio" />
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_marginStart="12dp" android:orientation="vertical">
+                    <TextView android:text="Master Studio" android:textColor="@color/ubos_ink" android:textSize="15sp" android:textStyle="bold" />
+                    <TextView android:text="@string/masters_desc" android:textColor="@color/ubos_muted" android:textSize="12sp" />
+                </LinearLayout>
+                <TextView android:text="›" android:textColor="@color/ubos_red" android:textSize="24sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardSync"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp"
+            android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground"
+            app:cardCornerRadius="16dp" app:cardElevation="2dp"
+            app:strokeColor="@color/ubos_track" app:strokeWidth="1dp">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical" android:padding="14dp">
+                <ImageView android:layout_width="34dp" android:layout_height="34dp" android:src="@drawable/ic_sync"
+                    android:tint="@color/ubos_red" android:contentDescription="Sync console" />
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_marginStart="12dp" android:orientation="vertical">
+                    <TextView android:text="Sync console" android:textColor="@color/ubos_ink" android:textSize="15sp" android:textStyle="bold" />
+                    <TextView android:text="@string/sync_desc" android:textColor="@color/ubos_muted" android:textSize="12sp" />
+                </LinearLayout>
+                <TextView android:text="›" android:textColor="@color/ubos_red" android:textSize="24sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardAudit"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp"
+            android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground"
+            app:cardCornerRadius="16dp" app:cardElevation="2dp"
+            app:strokeColor="@color/ubos_track" app:strokeWidth="1dp">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical" android:padding="14dp">
+                <ImageView android:layout_width="34dp" android:layout_height="34dp" android:src="@drawable/ic_audit"
+                    android:tint="@color/ubos_red" android:contentDescription="Audit log" />
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_marginStart="12dp" android:orientation="vertical">
+                    <TextView android:text="Audit log" android:textColor="@color/ubos_ink" android:textSize="15sp" android:textStyle="bold" />
+                    <TextView android:text="@string/audit_desc" android:textColor="@color/ubos_muted" android:textSize="12sp" />
+                </LinearLayout>
+                <TextView android:text="›" android:textColor="@color/ubos_red" android:textSize="24sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardRoles"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp"
+            android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground"
+            app:cardCornerRadius="16dp" app:cardElevation="2dp"
+            app:strokeColor="@color/ubos_track" app:strokeWidth="1dp">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical" android:padding="14dp">
+                <ImageView android:layout_width="34dp" android:layout_height="34dp" android:src="@drawable/ic_role"
+                    android:tint="@color/ubos_red" android:contentDescription="Roles" />
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_marginStart="12dp" android:orientation="vertical">
+                    <TextView android:text="Roles &amp; access" android:textColor="@color/ubos_ink" android:textSize="15sp" android:textStyle="bold" />
+                    <TextView android:text="@string/roles_desc" android:textColor="@color/ubos_muted" android:textSize="12sp" />
+                </LinearLayout>
+                <TextView android:text="›" android:textColor="@color/ubos_red" android:textSize="24sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="20dp"
+            android:text="UBOS HRMS v1.1.0"
+            android:textColor="@color/ubos_muted"
+            android:textSize="11sp" />
     </LinearLayout>
 </ScrollView>

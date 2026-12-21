@@ -1,16 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">UBOS</string>
-    <string name="toolbar_title">UBOS – Employee Hub</string>
-    <string name="fab_add">Add Employee</string>
-    <string name="txt_name">Name</string>
-    <string name="txt_position">Position</string>
-    <string name="txt_salary">Salary</string>
-    <string name="txt_hire_date">Hire Date</string>
+    <string name="app_name">UBOS HRMS</string>
+    <string name="toolbar_title">UBOS HRMS</string>
+    <string name="fab_add">Add employee</string>
+    <string name="txt_name">Full name</string>
+    <string name="txt_position">Position / designation</string>
+    <string name="txt_salary">Monthly salary (INR)</string>
+    <string name="txt_hire_date">Hire date</string>
     <string name="btn_save">Save</string>
     <string name="btn_cancel">Cancel</string>
-    <string name="nav_home">Home</string>
-    <string name="nav_people">People</string>
+
+    <string name="nav_home">Dashboard</string>
+    <string name="nav_people">Employees</string>
     <string name="nav_attendance">Attendance</string>
     <string name="nav_payroll">Payroll</string>
-    <string name="nav_tools">Tools</string>
+    <string name="nav_tools">More</string>
+
+    <string name="nav_retail">Retail checklist</string>
+    <string name="nav_masters">Master Studio</string>
+    <string name="nav_sync">Sync console</string>
+    <string name="nav_audit">Audit log</string>
+    <string name="nav_roles">Roles &amp; access</string>
+    <string name="nav_logout">Sign out</string>
+
+    <string name="login_username">Username</string>
+    <string name="login_password">Password</string>
+    <string name="login_button">Sign in securely</string>
+    <string name="login_hint">Demo superuser: prashant / admin@1234</string>
+    <string name="login_required">Enter both username and password</string>
+    <string name="login_failed">Invalid credentials. Access denied.</string>
+    <string name="login_tagline">Universal Business Operations Suite</string>
+    <string name="login_show_password">Show password</string>
+
+    <string name="drawer_subtitle">Superuser · unrestricted access</string>
+    <string name="viewing_as">VIEWING AS</string>
+    <string name="quick_actions">Quick actions</string>
+    <string name="status_distribution">Live attendance distribution</string>
+    <string name="statutory_status">Statutory rule status</string>
+    <string name="attest_rules">Attest &amp; unlock rules</string>
+    <string name="punch_in">PUNCH IN</string>
+    <string name="punch_out">PUNCH OUT</string>
+    <string name="evaluate_day">Evaluate day</string>
+    <string name="run_payroll">Run payroll</string>
+    <string name="finalize_payroll">Finalize payroll</string>
+    <string name="calculate">Calculate</string>
+    <string name="retail_desc">20-point multi-store audit</string>
+    <string name="masters_desc">No-code dynamic masters</string>
+    <string name="sync_desc">Offline outbox &amp; gateway</string>
+    <string name="audit_desc">Immutable activity trail</string>
+    <string name="roles_desc">Inspect and switch roles</string>
 </resources>

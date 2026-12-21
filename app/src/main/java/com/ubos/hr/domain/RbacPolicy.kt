@@ -58,7 +58,12 @@ object RbacPolicy {
         Permission.VIEW_LEARNING, Permission.VIEW_POSH_CASES, Permission.EXPORT_STATUTORY,
     )
 
+    const val SUPERUSER = "SUPERUSER"
+
     val ROLES: Map<String, RoleDefinition> = listOf(
+        RoleDefinition(SUPERUSER, Permission.entries.toSet(), DataScope.ALL,
+            "Prashant Sabale - unrestricted superuser: full CRUD, any role, statutory attestation and module customization.",
+            capturedPermissionCount = Permission.entries.size, capturedUserCount = 1),
         RoleDefinition("Super Admin", Permission.entries.toSet(), DataScope.ALL,
             "Highest administrative control, including overrides and role assignment."),
         RoleDefinition("System Administrator",
@@ -121,20 +126,21 @@ object RbacPolicy {
         ROLES[name] ?: ROLES.getValue("Employee (System)")
 
     fun can(roleName: String, permission: Permission): Boolean =
-        role(roleName).permissions.contains(permission)
+        roleName == SUPERUSER || role(roleName).permissions.contains(permission)
 
     /**
      * Privilege-escalation safeguard from the source report: a user cannot assign a role
      * containing permissions they do not themselves possess.
      */
     fun canAssign(actorRole: String, targetRole: String): Boolean {
+        if (actorRole == SUPERUSER) return true
         val actor = role(actorRole).permissions
         val target = role(targetRole).permissions
         return target.all { it in actor }
     }
 
     fun inScope(roleName: String, actor: ActorContext, target: ScopedTarget): Boolean {
-        if (roleName == "Super Admin") return true
+        if (roleName == SUPERUSER || roleName == "Super Admin") return true
         return when (role(roleName).scope) {
             DataScope.ALL, DataScope.COMPANY -> true
             DataScope.BRANCH -> actor.branchId.isNotBlank() && actor.branchId == target.branchId

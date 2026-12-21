@@ -1,39 +1,101 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/ubos_surface_variant"
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="14dp">
 
         <TextView
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Attendance · offline-first punch queue"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            style="@style/Ubos.SectionTitle" />
 
-        <Spinner android:id="@+id/employeeSpinner" android:layout_width="match_parent" android:layout_height="wrap_content" />
-        <EditText android:id="@+id/dayInput" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:hint="YYYY-MM-DD" android:inputType="date" />
-
-        <LinearLayout
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:layout_marginTop="10dp"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="2dp"
+            app:strokeColor="@color/ubos_track"
+            app:strokeWidth="1dp">
 
-            <Button android:id="@+id/punchButton" android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_weight="1" android:text="Punch" android:textSize="12sp" />
-            <Button android:id="@+id/evaluateButton" android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_weight="1" android:text="Evaluate day" android:textSize="12sp" />
-        </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:padding="14dp">
+                <TextView android:text="Employee" style="@style/Ubos.KpiLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                <Spinner android:id="@+id/employeeSpinner" android:layout_width="match_parent" android:layout_height="40dp"
+                    android:layout_marginTop="4dp" android:background="@drawable/spinner_bg"
+                    android:popupBackground="@color/ubos_white" android:spinnerMode="dropdown" />
 
-        <TextView android:id="@+id/resultText" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="12dp" android:lineSpacingExtra="4dp" />
-        <TextView android:id="@+id/queueText" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="12dp" android:lineSpacingExtra="4dp" />
+                <TextView android:text="Shift date (YYYY-MM-DD)" style="@style/Ubos.KpiLabel"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" />
+                <EditText android:id="@+id/dayInput" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:hint="YYYY-MM-DD" android:inputType="date" android:textColor="@color/ubos_ink"
+                    android:textSize="14sp" android:backgroundTint="@color/ubos_red" />
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal" android:layout_marginTop="12dp">
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/punchInButton" android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:layout_marginEnd="4dp" android:text="@string/punch_in"
+                        android:textSize="11sp" android:textColor="@color/ubos_white"
+                        app:backgroundTint="@color/ubos_red" app:cornerRadius="10dp" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/punchOutButton" android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:layout_marginStart="4dp" android:text="@string/punch_out"
+                        android:textSize="11sp" android:textColor="@color/ubos_ink"
+                        app:backgroundTint="@color/ubos_gold" app:cornerRadius="10dp" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/evaluateButton" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:text="@string/evaluate_day" android:textColor="@color/ubos_white"
+                    app:backgroundTint="@color/ubos_red_dark" app:cornerRadius="10dp"
+                    app:icon="@drawable/ic_check_circle" app:iconTint="@color/ubos_white" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="2dp"
+            app:strokeColor="@color/ubos_track"
+            app:strokeWidth="1dp">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:padding="14dp">
+                <TextView android:text="Evaluation result" style="@style/Ubos.SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                <TextView android:id="@+id/resultText" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" style="@style/Ubos.Body" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="2dp"
+            app:strokeColor="@color/ubos_track"
+            app:strokeWidth="1dp">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:padding="14dp">
+                <TextView android:text="Offline queue &amp; history" style="@style/Ubos.SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                <TextView android:id="@+id/syncStatusText" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:textColor="@color/ubos_red_dark" android:textSize="13sp" android:textStyle="bold" />
+                <TextView android:id="@+id/queueText" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp" style="@style/Ubos.Output" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 </ScrollView>

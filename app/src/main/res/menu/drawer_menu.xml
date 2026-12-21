@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <group android:checkableBehavior="single">
+        <item android:id="@+id/nav_home" android:icon="@drawable/ic_dashboard" android:title="@string/nav_home" />
+        <item android:id="@+id/nav_people" android:icon="@drawable/ic_people" android:title="@string/nav_people" />
+        <item android:id="@+id/nav_attendance" android:icon="@drawable/ic_attendance" android:title="@string/nav_attendance" />
+        <item android:id="@+id/nav_payroll" android:icon="@drawable/ic_payroll" android:title="@string/nav_payroll" />
+        <item android:id="@+id/nav_tools" android:icon="@drawable/ic_tools" android:title="@string/nav_tools" />
+    </group>
+
+    <item android:title="Operations">
+        <menu>
+            <item android:id="@+id/nav_retail" android:icon="@drawable/ic_retail" android:title="@string/nav_retail" />
+            <item android:id="@+id/nav_masters" android:icon="@drawable/ic_master" android:title="@string/nav_masters" />
+            <item android:id="@+id/nav_sync" android:icon="@drawable/ic_sync" android:title="@string/nav_sync" />
+            <item android:id="@+id/nav_audit" android:icon="@drawable/ic_audit" android:title="@string/nav_audit" />
+            <item android:id="@+id/nav_roles" android:icon="@drawable/ic_role" android:title="@string/nav_roles" />
+        </menu>
+    </item>
+
+    <item android:title="Session">
+        <menu>
+            <item android:id="@+id/nav_logout" android:icon="@drawable/ic_logout" android:title="@string/nav_logout" />
+        </menu>
+    </item>
+
+</menu>

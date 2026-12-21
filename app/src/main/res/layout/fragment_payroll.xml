@@ -1,38 +1,114 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/ubos_surface_variant"
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="14dp">
 
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="Payroll · 1,000-head engine · 19-point Smart Audit"
-            android:textSize="18sp" android:textStyle="bold" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Payroll · 19-point Smart Audit"
+            style="@style/Ubos.SectionTitle" />
 
-        <EditText android:id="@+id/periodInput" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:hint="Period YYYY-MM" android:inputType="date" />
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp"
+            app:cardCornerRadius="16dp" app:cardElevation="2dp"
+            app:strokeColor="@color/ubos_track" app:strokeWidth="1dp">
 
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-            <Button android:id="@+id/runButton" android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_weight="1" android:text="Run" android:textSize="12sp" />
-            <Button android:id="@+id/finalizeButton" android:layout_width="0dp" android:layout_height="wrap_content"
-                android:layout_weight="1" android:text="Finalize" android:textSize="12sp" />
-        </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:padding="14dp">
+                <TextView android:text="Payroll period (YYYY-MM)" style="@style/Ubos.KpiLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                <EditText android:id="@+id/periodInput" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:hint="YYYY-MM" android:inputType="date" android:textColor="@color/ubos_ink" android:textSize="14sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/runButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:layout_marginEnd="4dp" android:text="@string/run_payroll" android:textSize="11sp" android:textColor="@color/ubos_white"
+                        app:backgroundTint="@color/ubos_red" app:cornerRadius="10dp" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/finalizeButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:layout_marginStart="4dp" android:text="@string/finalize_payroll" android:textSize="11sp" android:textColor="@color/ubos_white"
+                        app:backgroundTint="@color/ubos_red_dark" app:cornerRadius="10dp" />
+                </LinearLayout>
+                <TextView android:id="@+id/statusText" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:textColor="@color/ubos_red_dark" android:textSize="13sp" android:textStyle="bold" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
-        <EditText android:id="@+id/sourceInput" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:hint="Official statutory source reference" />
-        <Button android:id="@+id/verifyButton" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="Attest rule pack (owner action)" android:textSize="12sp" />
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp"
+            app:cardCornerRadius="16dp" app:cardElevation="2dp"
+            app:strokeColor="@color/ubos_track" app:strokeWidth="1dp">
 
-        <TextView android:id="@+id/statusText" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" android:textColor="@color/ubos_red" />
-        <TextView android:id="@+id/runsText" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" android:lineSpacingExtra="4dp" />
-        <TextView android:id="@+id/outputText" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="12dp" android:lineSpacingExtra="3dp" android:textSize="12sp" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:padding="14dp">
+                <TextView android:text="Salary / OT calculator" style="@style/Ubos.SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                <EditText android:id="@+id/calcBasic" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:hint="Basic monthly (INR)" android:inputType="numberDecimal" android:textColor="@color/ubos_ink" android:textSize="14sp" />
+                <EditText android:id="@+id/calcHra" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:hint="HRA + allowances (INR)" android:inputType="numberDecimal" android:textColor="@color/ubos_ink" android:textSize="14sp" />
+                <EditText android:id="@+id/calcOtHours" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:hint="Overtime hours" android:inputType="numberDecimal" android:textColor="@color/ubos_ink" android:textSize="14sp" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/calcButton" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="@string/calculate" android:textColor="@color/ubos_white"
+                    app:backgroundTint="@color/ubos_red" app:cornerRadius="10dp" app:icon="@drawable/ic_payroll" app:iconTint="@color/ubos_white" />
+                <TextView android:id="@+id/calcResult" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" style="@style/Ubos.Body" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp"
+            app:cardCornerRadius="16dp" app:cardElevation="2dp"
+            app:strokeColor="@color/ubos_track" app:strokeWidth="1dp">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:padding="14dp">
+                <TextView android:text="19-point Smart Audit" style="@style/Ubos.SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                <TextView android:id="@+id/auditOutput" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" style="@style/Ubos.Output" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp"
+            app:cardCornerRadius="16dp" app:cardElevation="2dp"
+            app:strokeColor="@color/ubos_track" app:strokeWidth="1dp">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:padding="14dp">
+                <TextView android:text="Superuser statutory override" style="@style/Ubos.SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                <EditText android:id="@+id/sourceInput" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:hint="Official notification URL / document ID" android:inputType="textUri"
+                    android:textColor="@color/ubos_ink" android:textSize="14sp" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/attestButton" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="Verify &amp; unlock Maharashtra PT/LWF rules" android:textSize="12sp" android:textColor="@color/ubos_white"
+                    app:backgroundTint="@color/ubos_gold_dark" app:cornerRadius="10dp"
+                    app:icon="@drawable/ic_role" app:iconTint="@color/ubos_white" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp"
+            app:cardCornerRadius="16dp" app:cardElevation="2dp"
+            app:strokeColor="@color/ubos_track" app:strokeWidth="1dp">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:padding="14dp">
+                <TextView android:text="Rule pack &amp; recent runs" style="@style/Ubos.SectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                <TextView android:id="@+id/runsText" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" style="@style/Ubos.Output" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 </ScrollView>

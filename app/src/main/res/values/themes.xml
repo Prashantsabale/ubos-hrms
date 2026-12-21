@@ -1,10 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.UBOS" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/ubos_red</item>
-        <item name="colorOnPrimary">@android:color/white</item>
-        <item name="colorSecondary">@color/ubos_red_dark</item>
-        <item name="android:colorBackground">@color/ubos_surface</item>
+        <item name="colorOnPrimary">@color/ubos_white</item>
+        <item name="colorPrimaryContainer">@color/ubos_surface_variant</item>
+        <item name="colorOnPrimaryContainer">@color/ubos_red_dark</item>
+        <item name="colorSecondary">@color/ubos_gold</item>
+        <item name="colorOnSecondary">@color/ubos_ink</item>
+        <item name="colorSecondaryContainer">#FFF1CC</item>
+        <item name="colorOnSecondaryContainer">@color/ubos_gold_dark</item>
+        <item name="colorSurface">@color/ubos_surface</item>
+        <item name="colorOnSurface">@color/ubos_ink</item>
+        <item name="colorSurfaceVariant">@color/ubos_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/ubos_muted</item>
+        <item name="android:colorBackground">@color/ubos_surface_variant</item>
         <item name="android:textColorPrimary">@color/ubos_ink</item>
         <item name="android:textColorSecondary">@color/ubos_muted</item>
+        <item name="colorError">@color/ubos_danger</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">@color/ubos_red</item>
+    </style>
+
+    <style name="Ubos.KpiLabel" parent="@android:style/Widget.TextView">
+        <item name="android:textColor">@color/ubos_muted</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:letterSpacing">0.08</item>
+    </style>
+
+    <style name="Ubos.KpiValue" parent="@android:style/Widget.TextView">
+        <item name="android:textColor">@color/ubos_red_dark</item>
+        <item name="android:textSize">26sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Ubos.SectionTitle" parent="@android:style/Widget.TextView">
+        <item name="android:textColor">@color/ubos_ink</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Ubos.Body" parent="@android:style/Widget.TextView">
+        <item name="android:textColor">@color/ubos_ink</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="Ubos.Output" parent="@android:style/Widget.TextView">
+        <item name="android:textColor">@color/ubos_ink</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:lineSpacingExtra">3dp</item>
+        <item name="android:fontFamily">monospace</item>
     </style>
 </resources>

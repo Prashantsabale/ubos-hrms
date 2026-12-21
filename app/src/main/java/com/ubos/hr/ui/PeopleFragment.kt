@@ -4,6 +4,8 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.widget.doAfterTextChanged
@@ -13,51 +15,88 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.ubos.hr.AppContainer
 import com.ubos.hr.EmployeeAdapter
 import com.ubos.hr.MainViewModel
+import com.ubos.hr.data.Employee
 import com.ubos.hr.databinding.FragmentPeopleBinding
+import com.ubos.hr.domain.Permission
+import com.ubos.hr.domain.RbacPolicy
 
 class PeopleFragment : Fragment(), AddHandler {
     private val vm: MainViewModel by activityViewModels()
     private lateinit var binding: FragmentPeopleBinding
     private lateinit var adapter: EmployeeAdapter
+    private val filters = listOf("All employees", "Branch B1", "Branch B2", "Active only")
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         binding = FragmentPeopleBinding.inflate(inflater, container, false)
         adapter = EmployeeAdapter(
             onEdit = { AddEmployeeDialogFragment.newInstance(it).show(childFragmentManager, "edit") },
-            onDelete = { e ->
-                AlertDialog.Builder(requireContext())
-                    .setTitle("Delete ${e.name}?")
-                    .setMessage("This creates a reversible audit event and an outbox tombstone. No database row is silently overwritten.")
-                    .setPositiveButton("Delete") { _, _ ->
-                        vm.delete(e.id) { ok, msg -> if (!ok) Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show() }
-                    }
-                    .setNegativeButton(android.R.string.cancel, null).show()
-            })
+            onDelete = { e -> confirmDelete(e) }
+        )
         binding.employeeRecycler.layoutManager = LinearLayoutManager(requireContext())
         binding.employeeRecycler.adapter = adapter
-        binding.searchInput.doAfterTextChanged { q ->
-            val term = q?.toString()?.trim()?.lowercase() ?: ""
-            adapter.submit(vm.employees.value.orEmpty().filter {
-                it.name.lowercase().contains(term) || it.position.lowercase().contains(term) ||
-                    it.employeeCode.lowercase().contains(term)
-            })
+
+        binding.filterSpinner.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_item, filters).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
         }
-        vm.employees.observe(viewLifecycleOwner) { list ->
-            val term = binding.searchInput.text?.toString()?.trim()?.lowercase() ?: ""
-            adapter.submit(list.filter {
-                it.name.lowercase().contains(term) || it.position.lowercase().contains(term) ||
-                    it.employeeCode.lowercase().contains(term)
-            })
-            binding.peopleCount.text = "${list.size} employees in scope"
+        binding.filterSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) = renderList()
+            override fun onNothingSelected(p: AdapterView<*>?) {}
         }
-        vm.message.observe(viewLifecycleOwner) { if (it.isNotBlank()) { Toast.makeText(requireContext(), it, Toast.LENGTH_SHORT).show(); vm.toastShown() } }
+        binding.searchInput.doAfterTextChanged { renderList() }
+
+        vm.employees.observe(viewLifecycleOwner) { renderList() }
+        vm.message.observe(viewLifecycleOwner) {
+            if (it.isNotBlank()) {
+                Toast.makeText(requireContext(), it, Toast.LENGTH_SHORT).show()
+                vm.toastShown()
+            }
+        }
         vm.refresh()
         return binding.root
     }
 
+    override fun onResume() {
+        super.onResume()
+        vm.refresh()
+    }
+
+    private fun confirmDelete(e: Employee) {
+        if (!RbacPolicy.can(AppContainer.prefs.roleName, Permission.DELETE_EMPLOYEE)) {
+            Toast.makeText(requireContext(), "Your role cannot delete employees", Toast.LENGTH_LONG).show()
+            return
+        }
+        AlertDialog.Builder(requireContext())
+            .setTitle("Delete ${e.name}?")
+            .setMessage("A reversible audit event and an outbox tombstone are created. No data is silently overwritten.")
+            .setPositiveButton("Delete") { _, _ ->
+                vm.delete(e.id) { _, _ -> Unit }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun renderList() {
+        val term = binding.searchInput.text?.toString()?.trim()?.lowercase().orEmpty()
+        val filter = binding.filterSpinner.selectedItemPosition
+        val list = vm.employees.value.orEmpty().filter { e ->
+            val matchesText = e.name.lowercase().contains(term) || e.position.lowercase().contains(term) ||
+                e.employeeCode.lowercase().contains(term)
+            val matchesFilter = when (filter) {
+                1 -> e.branchId == "B1"
+                2 -> e.branchId == "B2"
+                3 -> e.active
+                else -> true
+            }
+            matchesText && matchesFilter
+        }
+        adapter.submit(list)
+        binding.peopleCount.text = "${list.size} of ${vm.employees.value.orEmpty().size} employees shown · " +
+            if (RbacPolicy.can(AppContainer.prefs.roleName, Permission.CREATE_EMPLOYEE))
+                "tap + to add, tap a card to edit" else "read-only for this role"
+    }
+
     override fun openAddEmployee() {
-        if (!com.ubos.hr.domain.RbacPolicy.can(AppContainer.prefs.roleName,
-                com.ubos.hr.domain.Permission.CREATE_EMPLOYEE)) {
+        if (!RbacPolicy.can(AppContainer.prefs.roleName, Permission.CREATE_EMPLOYEE)) {
             Toast.makeText(requireContext(), "Your role cannot create employees", Toast.LENGTH_LONG).show()
             return
         }

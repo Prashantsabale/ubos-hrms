@@ -216,6 +216,17 @@ class AttendanceRepository(
         return paid
     }
 
+    /** Live status distribution for the dashboard chart. */
+    fun statusCounts(): Map<String, Int> {
+        val out = mutableMapOf<String, Int>()
+        db.readableDatabase.rawQuery(
+            "SELECT status, COUNT(*) FROM attendance_days GROUP BY status ORDER BY COUNT(*) DESC", null
+        ).use { c ->
+            while (c.moveToNext()) out[c.getString(0) ?: "UNKNOWN"] = c.getInt(1)
+        }
+        return out
+    }
+
     fun days(employeeId: Long): List<AttendanceResult> {
         val out = mutableListOf<AttendanceResult>()
         db.readableDatabase.rawQuery("SELECT * FROM attendance_days WHERE employee_id=? ORDER BY day DESC LIMIT 31",
@@ -252,6 +263,26 @@ class PayrollRepository(
     }
 
     fun calculate(input: PayrollInput): PayrollResult = PayrollEngine.calculate(input)
+
+    /** Superuser-only statutory unlock. A real source reference is mandatory. */
+    fun attestRulePack(source: String): com.ubos.hr.domain.RulePack {
+        if (!RbacPolicy.can(prefs.roleName, Permission.EDIT_STATUTORY)) {
+            throw SecurityException("Only an authorized superuser/payroll administrator may attest statutory rules")
+        }
+        val ref = source.trim()
+        if (ref.length < 12) throw IllegalArgumentException("Enter an official notification URL or document ID")
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val pack = db.rulePack().copy(
+            verified = true,
+            verifiedOn = today,
+            approvedBy = prefs.actorName,
+            sourceRef = ref,
+        )
+        db.saveRulePack(pack)
+        audit.log("ATTEST_STATUTORY", "statutory_rules", pack.id,
+            "Unlocked PT/LWF rule pack ${pack.version} from $ref by ${prefs.actorName}")
+        return pack
+    }
 
     fun run(period: String, maker: String): Long {
         if (!RbacPolicy.can(prefs.roleName, Permission.CREATE_PAYROLL)) {

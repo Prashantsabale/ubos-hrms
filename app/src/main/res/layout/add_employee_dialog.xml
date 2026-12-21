@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
@@ -15,33 +16,65 @@
             android:layout_height="wrap_content"
             android:hint="@string/txt_name"
             android:importantForAutofill="no"
-            android:inputType="textPersonName" />
+            android:inputType="textPersonName"
+            android:textColor="@color/ubos_ink"
+            android:textSize="14sp" />
 
         <EditText
             android:id="@+id/positionInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="@string/txt_position"
-            android:inputType="text" />
+            android:inputType="text"
+            android:textColor="@color/ubos_ink"
+            android:textSize="14sp" />
 
         <EditText
             android:id="@+id/salaryInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="@string/txt_salary"
-            android:inputType="numberDecimal" />
+            android:inputType="numberDecimal"
+            android:textColor="@color/ubos_ink"
+            android:textSize="14sp" />
 
         <AutoCompleteTextView
             android:id="@+id/branchInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Branch"
-            android:inputType="text" />
+            android:hint="Branch (B1 / B2)"
+            android:inputType="text"
+            android:textColor="@color/ubos_ink"
+            android:textSize="14sp" />
 
-        <Button
+        <AutoCompleteTextView
+            android:id="@+id/departmentInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Department"
+            android:inputType="text"
+            android:textColor="@color/ubos_ink"
+            android:textSize="14sp" />
+
+        <AutoCompleteTextView
+            android:id="@+id/roleInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Role (superuser can assign any role)"
+            android:inputType="text"
+            android:textColor="@color/ubos_ink"
+            android:textSize="14sp" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/hireDateButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/txt_hire_date" />
+            android:layout_marginTop="4dp"
+            android:text="@string/txt_hire_date"
+            android:textColor="@color/ubos_white"
+            app:backgroundTint="@color/ubos_red"
+            app:cornerRadius="10dp"
+            app:icon="@drawable/ic_attendance"
+            app:iconTint="@color/ubos_white" />
     </LinearLayout>
 </ScrollView>

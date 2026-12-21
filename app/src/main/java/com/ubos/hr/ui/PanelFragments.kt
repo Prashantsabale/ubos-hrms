@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
@@ -11,8 +12,10 @@ import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.ubos.hr.AppContainer
+import com.ubos.hr.MainActivity
 import com.ubos.hr.R
 import com.ubos.hr.data.MasterField
 import com.ubos.hr.databinding.FragmentPanelBinding
@@ -30,29 +33,45 @@ abstract class PanelFragment : Fragment() {
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         panel = FragmentPanelBinding.inflate(inflater, container, false)
-        val back = Button(requireContext()).apply {
-            text = "← Back to Tools"
-            setOnClickListener { parentFragmentManager.popBackStack() }
-        }
-        panel.panelControls.addView(back)
+        panel.panelBack.setOnClickListener { (activity as? MainActivity)?.openTools() }
         build()
         return panel.root
     }
 
     protected abstract fun build()
 
+    protected fun host(): MainActivity? = activity as? MainActivity
+
     protected fun edit(hint: String, value: String = ""): EditText = EditText(requireContext()).apply {
-        this.hint = hint; setText(value)
+        this.hint = hint
+        setText(value)
+        setTextColor(ContextCompat.getColor(requireContext(), R.color.ubos_ink))
+        setHintTextColor(ContextCompat.getColor(requireContext(), R.color.ubos_muted))
+        textSize = 14f
+        setPadding(10, 10, 10, 10)
     }
 
     protected fun button(label: String, action: () -> Unit): Button = Button(requireContext()).apply {
-        text = label; setOnClickListener { action() }
+        text = label
+        textSize = 12f
+        setTextColor(ContextCompat.getColor(requireContext(), R.color.ubos_white))
+        setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.ubos_red))
+        setPadding(16, 10, 16, 10)
+        setOnClickListener { action() }
     }
 
-    protected fun label(text: String): TextView = TextView(requireContext()).apply { this.text = text }
+    protected fun label(text: String): TextView = TextView(requireContext()).apply {
+        this.text = text
+        setTextColor(ContextCompat.getColor(requireContext(), R.color.ubos_ink))
+        textSize = 13f
+        setPadding(0, 8, 0, 2)
+    }
 
     protected fun spinner(items: List<String>): Spinner = Spinner(requireContext()).apply {
-        adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, items)
+        adapter = ArrayAdapter(context, android.R.layout.simple_spinner_item, items).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        setBackgroundResource(R.drawable.spinner_bg)
     }
 }
 
@@ -62,37 +81,34 @@ class RetailAuditFragment : PanelFragment() {
     private lateinit var rows: LinearLayout
 
     override fun build() {
-        panel.panelTitle.text = "Multi-store retail audit · 20-point checklist"
+        panel.panelTitle.text = "Retail audit · 20-point checklist"
         store = edit("Store ID", "B1")
         day = edit("Date YYYY-MM-DD", SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()))
-        panel.panelControls.addView(store); panel.panelControls.addView(day)
+        panel.panelControls.addView(store)
+        panel.panelControls.addView(day)
         rows = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
         panel.panelControls.addView(rows)
         executor.execute {
             val items = AppContainer.retail.items()
             activity?.runOnUiThread {
                 items.forEach { item ->
-                    val row = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
-                    row.addView(TextView(requireContext()).apply {
-                        text = "${item.seq}. ${item.title} [${item.severity}]"; layoutParams =
-                            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                    })
+                    val row = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
+                    row.addView(label("${item.seq}. ${item.title} [${item.severity}]"))
+                    val buttons = LinearLayout(requireContext()).apply { orientation = LinearLayout.HORIZONTAL }
                     listOf("PASS", "FAIL", "NA").forEach { status ->
-                        row.addView(Button(requireContext()).apply {
-                            text = status; textSize = 10f
-                            setOnClickListener {
-                                if (!RbacPolicy.can(AppContainer.prefs.roleName, Permission.EDIT_RETAIL_AUDIT)) {
-                                    Toast.makeText(requireContext(), "Your role cannot record audit results", Toast.LENGTH_SHORT).show()
-                                    return@setOnClickListener
-                                }
-                                executor.execute {
-                                    AppContainer.retail.save(store.text.toString(), day.text.toString(),
-                                        item.id, status, "mobile checklist", AppContainer.prefs.actorName)
-                                    activity?.runOnUiThread { score() }
-                                }
+                        buttons.addView(button(status) {
+                            if (!RbacPolicy.can(AppContainer.prefs.roleName, Permission.EDIT_RETAIL_AUDIT)) {
+                                Toast.makeText(requireContext(), "Your role cannot record results", Toast.LENGTH_SHORT).show()
+                                return@button
+                            }
+                            executor.execute {
+                                AppContainer.retail.save(store.text.toString(), day.text.toString(),
+                                    item.id, status, "mobile checklist", AppContainer.prefs.actorName)
+                                activity?.runOnUiThread { score() }
                             }
                         })
                     }
+                    row.addView(buttons)
                     rows.addView(row)
                 }
                 score()
@@ -112,17 +128,20 @@ class MasterStudioFragment : PanelFragment() {
     private var definitions = listOf<com.ubos.hr.data.MasterDefinition>()
 
     override fun build() {
-        panel.panelTitle.text = "Master Studio · no-code dynamic masters"
+        panel.panelTitle.text = "Master Studio · no-code masters"
         definitions = AppContainer.masters.definitions()
         defSpinner = spinner(definitions.map { it.name })
         panel.panelControls.addView(defSpinner)
         fieldsBox = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
         panel.panelControls.addView(fieldsBox)
-        panel.panelControls.addView(button("Add record", { save() }))
+        panel.panelControls.addView(button("Add record") { save() })
         renderFields()
-        defSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(p: android.widget.AdapterView<*>?, v: View?, pos: Int, id: Long) = renderFields()
-            override fun onNothingSelected(p: android.widget.AdapterView<*>?) {}
+        defSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
+                renderFields()
+                listRecords()
+            }
+            override fun onNothingSelected(p: AdapterView<*>?) {}
         }
         listRecords()
     }
@@ -143,7 +162,7 @@ class MasterStudioFragment : PanelFragment() {
     private fun save() {
         val def = definitions.getOrNull(defSpinner.selectedItemPosition) ?: return
         if (!RbacPolicy.can(AppContainer.prefs.roleName, Permission.MANAGE_MASTER_STUDIO)) {
-            panel.panelOutput.text = "Your role cannot change Master Studio definitions/records"
+            panel.panelOutput.text = "Your role cannot change Master Studio records"
             return
         }
         val json = org.json.JSONObject()
@@ -175,19 +194,21 @@ class MasterStudioFragment : PanelFragment() {
 
 class SyncConsoleFragment : PanelFragment() {
     override fun build() {
-        panel.panelTitle.text = "Offline sync · Postgres gateway adapter"
+        panel.panelTitle.text = "Offline sync · Postgres gateway"
         val url = edit("Gateway HTTPS URL", AppContainer.prefs.gatewayUrl)
         val token = edit("Bearer token (stored locally)", AppContainer.prefs.token)
         val strategy = spinner(SyncStrategy.entries.map { it.name })
-        strategy.setSelection(SyncStrategy.entries.indexOf(AppContainer.prefs.strategy))
-        panel.panelControls.addView(url); panel.panelControls.addView(token); panel.panelControls.addView(strategy)
-        panel.panelControls.addView(button("Save settings", {
+        strategy.setSelection(SyncStrategy.entries.indexOf(AppContainer.prefs.strategy).coerceAtLeast(0))
+        panel.panelControls.addView(url)
+        panel.panelControls.addView(token)
+        panel.panelControls.addView(strategy)
+        panel.panelControls.addView(button("Save settings") {
             AppContainer.prefs.gatewayUrl = url.text.toString().trim()
             AppContainer.prefs.token = token.text.toString().trim()
             AppContainer.prefs.strategy = SyncStrategy.valueOf(strategy.selectedItem.toString())
-            panel.panelOutput.text = "Settings saved. Credentials stay on this device."
-        }))
-        panel.panelControls.addView(button("Sync now", {
+            panel.panelOutput.text = "Settings saved locally. Credentials never leave this device."
+        })
+        panel.panelControls.addView(button("Sync now") {
             panel.panelOutput.text = "Syncing…"
             executor.execute {
                 val result = AppContainer.sync.syncOnce()
@@ -197,10 +218,12 @@ class SyncConsoleFragment : PanelFragment() {
                         lines.joinToString("\n")
                 }
             }
-        }))
+        })
         executor.execute {
             val lines = AppContainer.sync.queue()
-            activity?.runOnUiThread { panel.panelOutput.text = "Last: ${AppContainer.sync.lastResult()}\n\n" + lines.joinToString("\n") }
+            activity?.runOnUiThread {
+                panel.panelOutput.text = "Last: ${AppContainer.sync.lastResult()}\n\n" + lines.joinToString("\n")
+            }
         }
     }
 }
@@ -208,7 +231,7 @@ class SyncConsoleFragment : PanelFragment() {
 class AuditLogFragment : PanelFragment() {
     override fun build() {
         panel.panelTitle.text = "Immutable audit trail"
-        panel.panelControls.addView(button("Refresh", { render() }))
+        panel.panelControls.addView(button("Refresh") { render() })
         render()
     }
 
@@ -217,7 +240,7 @@ class AuditLogFragment : PanelFragment() {
             val events = AppContainer.audit.recent(200)
             activity?.runOnUiThread {
                 panel.panelOutput.text = events.joinToString("\n") {
-                    "${java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(it.ts))} " +
+                    "${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(it.ts))} " +
                         "${it.action} ${it.entity}:${it.entityId} by ${it.actor} (${it.role}) — ${it.detail}"
                 }.ifBlank { "No audit events recorded yet" }
             }
@@ -227,7 +250,7 @@ class AuditLogFragment : PanelFragment() {
 
 class RoleFragment : PanelFragment() {
     override fun build() {
-        panel.panelTitle.text = "Roles & scoped access · privilege escalation safeguard"
+        panel.panelTitle.text = "Roles & scoped access"
         val names = RbacPolicy.ROLES.keys.toList()
         val role = spinner(names)
         role.setSelection(names.indexOf(AppContainer.prefs.roleName).coerceAtLeast(0))
@@ -235,7 +258,7 @@ class RoleFragment : PanelFragment() {
         val branch = edit("Branch", AppContainer.prefs.branchId)
         val dept = edit("Department", AppContainer.prefs.departmentId)
         listOf(role, actor, branch, dept).forEach { panel.panelControls.addView(it) }
-        panel.panelControls.addView(button("Apply role", {
+        panel.panelControls.addView(button("Apply role") {
             val target = role.selectedItem.toString()
             if (!RbacPolicy.canAssign(AppContainer.prefs.roleName, target)) {
                 panel.panelOutput.text = "BLOCKED: ${AppContainer.prefs.roleName} does not hold all permissions of '$target'."
@@ -246,7 +269,8 @@ class RoleFragment : PanelFragment() {
             AppContainer.prefs.branchId = branch.text.toString().ifBlank { "B1" }
             AppContainer.prefs.departmentId = dept.text.toString().ifBlank { "ADMIN" }
             panel.panelOutput.text = describe(target)
-        }))
+            host()?.notify("Active role switched to $target")
+        })
         panel.panelOutput.text = describe(AppContainer.prefs.roleName)
     }
 

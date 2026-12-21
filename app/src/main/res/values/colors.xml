@@ -1,7 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ubos_red">#B3122B</color>
-    <color name="ubos_red_dark">#8A0C21</color>
-    <color name="ubos_ink">#1B1B1F</color>
+    <!-- Deep crimson brand with a gold accent. Text colours are deliberately high-contrast. -->
+    <color name="ubos_red">#A10E2A</color>
+    <color name="ubos_red_dark">#760920</color>
+    <color name="ubos_gold">#F5B301</color>
+    <color name="ubos_gold_dark">#8A5F00</color>
+    <color name="ubos_ink">#101216</color>
     <color name="ubos_surface">#FFFFFF</color>
-    <color name="ubos_muted">#6B6B72</color>
+    <color name="ubos_surface_variant">#F7F1F2</color>
+    <color name="ubos_muted">#4B4F57</color>
+    <color name="ubos_track">#E7DFE1</color>
+    <color name="ubos_success">#146C43</color>
+    <color name="ubos_warning">#8A5F00</color>
+    <color name="ubos_danger">#B3261E</color>
+    <color name="ubos_white">#FFFFFF</color>
+    <color name="ubos_scrim">#66000000</color>
 </resources>

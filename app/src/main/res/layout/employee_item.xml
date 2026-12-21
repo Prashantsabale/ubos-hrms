@@ -1,49 +1,86 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="6dp"
+    android:layout_marginTop="6dp"
+    app:cardCornerRadius="14dp"
     app:cardElevation="2dp"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+    app:strokeColor="@color/ubos_track"
+    app:strokeWidth="1dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
+        android:gravity="center_vertical"
         android:padding="12dp">
+
+        <TextView
+            android:id="@+id/employeeAvatar"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:gravity="center"
+            android:background="@drawable/avatar_circle"
+            android:textColor="@color/ubos_white"
+            android:textSize="15sp"
+            android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:layout_marginStart="12dp"
             android:orientation="vertical">
 
             <TextView
                 android:id="@+id/employeeName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textStyle="bold"
-                android:textSize="16sp" />
+                android:textColor="@color/ubos_ink"
+                android:textSize="15sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/employeePosition"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textSize="13sp" />
+                android:layout_marginTop="2dp"
+                android:textColor="@color/ubos_ink"
+                android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/employeeSalary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textSize="12sp"
-                android:textColor="@color/ubos_muted" />
+                android:layout_marginTop="2dp"
+                android:textColor="@color/ubos_muted"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/employeeRole"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="@color/ubos_red_dark"
+                android:textSize="11sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/deleteButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Del"
-            android:textSize="11sp" />
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:text="Delete"
+            android:textColor="@color/ubos_danger"
+            android:textSize="11sp"
+            app:backgroundTint="@color/ubos_surface_variant"
+            app:cornerRadius="8dp"
+            app:icon="@drawable/ic_delete"
+            app:iconTint="@color/ubos_danger" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

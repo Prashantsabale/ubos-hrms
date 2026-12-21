@@ -1,8 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:id="@+id/nav_home" android:title="@string/nav_home" />
-    <item android:id="@+id/nav_people" android:title="@string/nav_people" />
-    <item android:id="@+id/nav_attendance" android:title="@string/nav_attendance" />
-    <item android:id="@+id/nav_payroll" android:title="@string/nav_payroll" />
-    <item android:id="@+id/nav_tools" android:title="@string/nav_tools" />
+    <item
+        android:id="@+id/nav_home"
+        android:icon="@drawable/ic_dashboard"
+        android:title="@string/nav_home" />
+    <item
+        android:id="@+id/nav_people"
+        android:icon="@drawable/ic_people"
+        android:title="@string/nav_people" />
+    <item
+        android:id="@+id/nav_attendance"
+        android:icon="@drawable/ic_attendance"
+        android:title="@string/nav_attendance" />
+    <item
+        android:id="@+id/nav_payroll"
+        android:icon="@drawable/ic_payroll"
+        android:title="@string/nav_payroll" />
+    <item
+        android:id="@+id/nav_tools"
+        android:icon="@drawable/ic_tools"
+        android:title="@string/nav_tools" />
 </menu>

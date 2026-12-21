@@ -25,9 +25,14 @@ class EmployeeAdapter(
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val e = items[position]
-        holder.binding.employeeName.text = "${e.name}  ·  ${e.employeeCode}"
-        holder.binding.employeePosition.text = "${e.position} · ${e.branchId}/${e.departmentId}"
-        holder.binding.employeeSalary.text = "₹${e.salary.toPlainString()} · hired ${e.hireDate}"
+        val initials = e.name.split(" ").filter { it.isNotBlank() }
+            .take(2).joinToString("") { it.first().uppercase() }
+            .ifBlank { "?" }
+        holder.binding.employeeAvatar.text = initials
+        holder.binding.employeeName.text = e.name
+        holder.binding.employeePosition.text = "${e.position} · ${e.employeeCode}"
+        holder.binding.employeeSalary.text = "₹${e.salary.toPlainString()} · ${e.branchId}/${e.departmentId}"
+        holder.binding.employeeRole.text = "${e.roleName} · hired ${e.hireDate}"
         holder.binding.root.setOnClickListener { onEdit(e) }
         holder.binding.deleteButton.setOnClickListener { onDelete(e) }
     }
