@@ -37,28 +37,28 @@ class MainViewModel : ViewModel() {
     private val _busy = MutableLiveData(false)
     val busy: LiveData<Boolean> = _busy
 
+    /** Each metric is isolated: a permission denial yields a safe default, never a crash. */
     fun refresh() = executor.execute {
-        runCatching {
-            val rule = AppContainer.payroll.rulePack()
-            DashboardStats(
-                employees = AppContainer.employees.all().size,
-                inScope = AppContainer.employees.visible().size,
-                pendingPunches = AppContainer.attendance.pendingPunches(),
-                outboxPending = AppContainer.sync.pending(),
-                conflicts = AppContainer.sync.conflicts(),
-                auditEvents = AppContainer.audit.count(),
-                payrollRuns = AppContainer.payroll.runs().size,
-                attendanceDays = AppContainer.attendance.statusCounts().values.sum(),
-                ruleVerified = rule.verified && rule.approvedBy.isNotBlank(),
-                ruleVersion = rule.version,
-                statusCounts = AppContainer.attendance.statusCounts(),
-                roleName = AppContainer.prefs.roleName,
-                actorName = AppContainer.prefs.actorName,
-            )
-        }.onSuccess { stats ->
-            _stats.postValue(stats)
-            _employees.postValue(AppContainer.employees.visible())
-        }.onFailure { _message.postValue(it.message ?: "Could not refresh dashboard") }
+        fun <T> safe(default: T, block: () -> T): T = runCatching(block).getOrDefault(default)
+        val rule = safe(null as com.ubos.hr.domain.RulePack?) { AppContainer.payroll.rulePack() }
+        val statusCounts = safe(emptyMap<String, Int>()) { AppContainer.attendance.statusCounts() }
+        val stats = DashboardStats(
+            employees = safe(0) { AppContainer.employees.all().size },
+            inScope = safe(0) { AppContainer.employees.visible().size },
+            pendingPunches = safe(0) { AppContainer.attendance.pendingPunches() },
+            outboxPending = AppContainer.sync.pending(),
+            conflicts = AppContainer.sync.conflicts(),
+            auditEvents = AppContainer.audit.count(),
+            payrollRuns = safe(0) { AppContainer.payroll.runs().size },
+            attendanceDays = statusCounts.values.sum(),
+            ruleVerified = rule?.verified == true && rule.approvedBy.isNotBlank(),
+            ruleVersion = rule?.version ?: "",
+            statusCounts = statusCounts,
+            roleName = AppContainer.prefs.roleName,
+            actorName = AppContainer.prefs.actorName,
+        )
+        _stats.postValue(stats)
+        _employees.postValue(safe(emptyList<Employee>()) { AppContainer.employees.visible() })
     }
 
     fun setBusy(value: Boolean) { _busy.postValue(value) }

@@ -27,6 +27,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private val vm: MainViewModel by viewModels()
     private var suppressBottomNav = false
+    /** Authenticated role, not the currently inspected role, governs who may switch back. */
+    private var sessionRole: String = RbacPolicy.SUPERUSER
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,6 +39,7 @@ class MainActivity : AppCompatActivity() {
             finish()
             return
         }
+        sessionRole = session.roleName
         AppContainer.prefs.roleName = session.roleName
         AppContainer.prefs.actorName = session.displayName
 
@@ -45,6 +48,11 @@ class MainActivity : AppCompatActivity() {
         setSupportActionBar(binding.toolbar)
         binding.toolbar.title = getString(R.string.toolbar_title)
         binding.toolbar.setNavigationOnClickListener { binding.drawerLayout.openDrawer(GravityCompat.START) }
+
+        val header = binding.drawerNav.getHeaderView(0)
+        header.findViewById<android.widget.TextView>(R.id.navUser).text = session.displayName
+        header.findViewById<android.widget.TextView>(R.id.navRole).text =
+            if (session.roleName == RbacPolicy.SUPERUSER) "SUPERUSER · full access" else session.roleName
 
         setupRoleSwitcher()
         setupNavigation()
@@ -67,7 +75,7 @@ class MainActivity : AppCompatActivity() {
             override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
                 val target = roles[pos]
                 if (target == AppContainer.prefs.roleName) return
-                if (!RbacPolicy.canAssign(AppContainer.prefs.roleName, target)) {
+                if (!RbacPolicy.canAssign(sessionRole, target)) {
                     binding.roleSpinner.setSelection(roles.indexOf(AppContainer.prefs.roleName).coerceAtLeast(0))
                     Toast.makeText(this@MainActivity,
                         "Escalation blocked: you do not hold every permission of $target", Toast.LENGTH_LONG).show()
@@ -89,6 +97,11 @@ class MainActivity : AppCompatActivity() {
             true
         }
         binding.drawerNav.setNavigationItemSelectedListener { item ->
+            if (item.itemId == R.id.nav_change_password) {
+                binding.drawerLayout.closeDrawers()
+                showChangePasswordDialog()
+                return@setNavigationItemSelectedListener true
+            }
             if (item.itemId == R.id.nav_logout) {
                 AppContainer.audit.log("LOGOUT", "auth", AuthManager.current(this)?.username ?: "unknown",
                     "User signed out")
@@ -147,6 +160,66 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun notify(text: String) = vm.notify(text)
+
+    override fun onResume() {
+        super.onResume()
+        if (isFinishing) return
+        if (AuthManager.current(this) == null) {
+            startActivity(Intent(this, AuthActivity::class.java))
+            finish()
+        }
+    }
+
+    private fun showChangePasswordDialog() {
+        val pad = (16 * resources.displayMetrics.density).toInt()
+        val box = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(pad, pad / 2, pad, 0)
+        }
+        fun field(hint: String): android.widget.EditText =
+            android.widget.EditText(this).apply {
+                this.hint = hint
+                inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                    android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+                textSize = 14f
+                setTextColor(androidx.core.content.ContextCompat.getColor(
+                    this@MainActivity, com.ubos.hr.R.color.ubos_ink))
+            }
+        val current = field("Current password")
+        val next = field("New password (min 8, letter + digit)")
+        val confirm = field("Confirm new password")
+        listOf(current, next, confirm).forEach(box::addView)
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(R.string.change_password)
+            .setView(box)
+            .setPositiveButton("Change", null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener {
+                    val cur = current.text?.toString()?.toCharArray() ?: CharArray(0)
+                    val nxt = next.text?.toString()?.toCharArray() ?: CharArray(0)
+                    val con = confirm.text?.toString()?.toCharArray() ?: CharArray(0)
+                    val error = com.ubos.hr.domain.PasswordHasher.policyError(nxt, con)
+                    if (error != null) {
+                        Toast.makeText(this, error, Toast.LENGTH_LONG).show()
+                        return@setOnClickListener
+                    }
+                    val ok = AuthManager.changeCredential(this, cur, nxt, con)
+                    cur.fill('\u0000'); nxt.fill('\u0000'); con.fill('\u0000')
+                    if (!ok) {
+                        Toast.makeText(this, "Current password is incorrect", Toast.LENGTH_LONG).show()
+                        return@setOnClickListener
+                    }
+                    dialog.dismiss()
+                    Toast.makeText(this, R.string.password_changed, Toast.LENGTH_LONG).show()
+                    startActivity(Intent(this, AuthActivity::class.java))
+                    finish()
+                }
+        }
+        dialog.show()
+    }
 
     private companion object {
         val BOTTOM_TABS = setOf(R.id.nav_home, R.id.nav_people, R.id.nav_attendance, R.id.nav_payroll, R.id.nav_tools)

@@ -2,6 +2,12 @@
 
 Date: 20 December 2026 · Author: Prashant Sabale
 
+> **Updated 22 December 2026 (Phase 1):** v1.1.0 was verified and released on 21 December
+> 2026 (signed APK, v1+v2 schemes, SHA-256 published). Phase 1 stabilization work afterwards
+> is uncommitted/unreleased and is documented in `docs/PHASE1_TECHNICAL_REPORT.md`,
+> `docs/RELEASE_READINESS.md` and `docs/PAYROLL_OPERATING_GUIDE.md`. The quality gates below
+> reflect the latest executed evidence; items marked BLOCKED require a device.
+
 ## Requirement → implementation map
 
 | Requirement (from specifications) | Implementation | Status |
@@ -39,10 +45,14 @@ Date: 20 December 2026 · Author: Prashant Sabale
 
 ## Quality gates
 
-- [ ] `assembleDebug` succeeds, zero compilation errors (pending)
-- [ ] `testDebugUnitTest` passes (pending)
-- [ ] `assembleRelease` produces a signed APK (pending)
+Latest executed evidence (22 Dec 2026, Phase 1): `./gradlew test assembleDebug assembleRelease assembleDebugAndroidTest` → BUILD SUCCESSFUL, exit 0; 18/18 JVM tests passed.
+
+- [x] `assembleDebug` succeeds, zero compilation errors
+- [x] `testDebugUnitTest` passes (18/18)
+- [x] `assembleRelease` produces a signed APK (signature verified in v1.1.0; new APK not republished)
 - [x] No hardcoded secrets in source; signing material gitignored
 - [x] Destructive DB operations absent from application code
-- [ ] Owner legal/finance approval of statutory rules (manual)
+- [ ] Instrumented/UI tests executed on a device (BLOCKED: no adb device; Robolectric unsupported on aarch64)
+- [ ] Owner legal/finance approval of statutory rules (manual; PT/LWF values illustrative)
+- [ ] Owner decision on no-attendance payroll policy and mid-month exit handling
 - [ ] Production gateway deployment and DR drill (manual)

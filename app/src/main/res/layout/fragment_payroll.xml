@@ -38,6 +38,17 @@
                         android:layout_marginStart="4dp" android:text="@string/finalize_payroll" android:textSize="11sp" android:textColor="@color/ubos_white"
                         app:backgroundTint="@color/ubos_red_dark" app:cornerRadius="10dp" />
                 </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal" android:layout_marginTop="8dp">
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/approveButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:layout_marginEnd="4dp" android:text="Approve" android:textSize="11sp" android:textColor="@color/ubos_ink"
+                        app:backgroundTint="@color/ubos_gold" app:cornerRadius="10dp" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/rejectButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:layout_marginStart="4dp" android:text="Reject" android:textSize="11sp" android:textColor="@color/ubos_danger"
+                        app:backgroundTint="@color/ubos_surface_variant" app:cornerRadius="10dp" />
+                </LinearLayout>
                 <TextView android:id="@+id/statusText" android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:layout_marginTop="8dp" android:textColor="@color/ubos_red_dark" android:textSize="13sp" android:textStyle="bold" />
             </LinearLayout>

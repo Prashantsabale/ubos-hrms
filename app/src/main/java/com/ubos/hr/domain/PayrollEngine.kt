@@ -13,6 +13,8 @@ data class PayrollInput(
     val incentive: BigDecimal = Money.ZERO,
     val arrears: BigDecimal = Money.ZERO,
     val paidDays: Int,
+    /** Exact paid days (half days preserved). When set it overrides [paidDays] for proration. */
+    val paidDaysExact: BigDecimal? = null,
     val denominatorDays: Int,
     val lwpDays: Int = 0,
     val otHours: BigDecimal = Money.ZERO,
@@ -58,15 +60,18 @@ object PayrollEngine {
         val warnings = mutableListOf<String>()
         if (!input.rule.verified) warnings.add("RULE_PACK_UNVERIFIED")
         val denom = if (input.denominatorDays <= 0) 30 else input.denominatorDays
-        val paid = input.paidDays.coerceIn(0, denom)
-        if (input.paidDays > denom) warnings.add("PAID_DAYS_EXCEED_DENOMINATOR")
+        val paidExact = (input.paidDaysExact ?: BigDecimal(input.paidDays))
+            .coerceIn(BigDecimal.ZERO, BigDecimal(denom))
+        if ((input.paidDaysExact ?: BigDecimal(input.paidDays)) > BigDecimal(denom)) {
+            warnings.add("PAID_DAYS_EXCEED_DENOMINATOR")
+        }
         if (input.lwpDays > denom) warnings.add("LWP_EXCEED_DENOMINATOR")
 
         // Keep full precision through division; round only the final component amount.
         // Early rounding (e.g. 30000/31 -> 967.74) drifts by whole rupees over a month.
         fun prorate(component: BigDecimal): BigDecimal =
             Money.round(component.divide(BigDecimal(denom), 12, RoundingMode.HALF_UP)
-                .multiply(BigDecimal(paid)))
+                .multiply(paidExact))
         val basic = prorate(input.basic)
         val hra = prorate(input.hra)
         val conveyance = prorate(input.conveyance)

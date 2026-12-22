@@ -32,10 +32,10 @@ object AppContainer {
         audit = AuditLogger(db, prefs)
         sync = SyncEngine(db, prefs)
         employees = EmployeeRepository(db, prefs, audit, sync)
-        attendance = AttendanceRepository(db, audit, sync)
+        attendance = AttendanceRepository(db, audit, sync, prefs)
         payroll = PayrollRepository(db, prefs, audit, attendance)
-        retail = RetailAuditRepository(db, audit)
-        masters = MasterStudioRepository(db, audit)
+        retail = RetailAuditRepository(db, audit, prefs)
+        masters = MasterStudioRepository(db, audit, prefs)
         initialized = true
     }
 }

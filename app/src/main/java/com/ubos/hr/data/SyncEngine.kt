@@ -27,6 +27,16 @@ class SyncEngine(private val db: UbosDbHelper, private val prefs: AppPrefs) {
         }, android.database.sqlite.SQLiteDatabase.CONFLICT_IGNORE)
     }
 
+    /** Gateway credentials and sync strategy may only be changed by a sync administrator. */
+    fun configure(gatewayUrl: String, token: String, strategy: SyncStrategy) {
+        if (!com.ubos.hr.domain.RbacPolicy.can(prefs.roleName, com.ubos.hr.domain.Permission.MANAGE_SYNC)) {
+            throw SecurityException("Role '${prefs.roleName}' cannot change sync configuration")
+        }
+        prefs.gatewayUrl = gatewayUrl.trim()
+        prefs.token = token.trim()
+        prefs.strategy = strategy
+    }
+
     fun pending(): Int = count("PENDING")
 
     fun conflicts(): Int = count("CONFLICT")
@@ -44,6 +54,9 @@ class SyncEngine(private val db: UbosDbHelper, private val prefs: AppPrefs) {
     /** Call only from a background thread. Returns a human-readable summary. */
     @Synchronized
     fun syncOnce(): String {
+        if (!com.ubos.hr.domain.RbacPolicy.can(prefs.roleName, com.ubos.hr.domain.Permission.MANAGE_SYNC)) {
+            throw SecurityException("Role '${prefs.roleName}' cannot trigger synchronization")
+        }
         if (prefs.gatewayUrl.isBlank()) {
             return "Gateway URL not configured - ${pending()} records queued locally"
         }
@@ -163,6 +176,9 @@ class SyncEngine(private val db: UbosDbHelper, private val prefs: AppPrefs) {
     }
 
     fun queue(): List<String> {
+        if (!com.ubos.hr.domain.RbacPolicy.can(prefs.roleName, com.ubos.hr.domain.Permission.VIEW_INTEGRATIONS)) {
+            throw SecurityException("Role '${prefs.roleName}' cannot view the sync queue")
+        }
         val out = mutableListOf<String>()
         db.readableDatabase.rawQuery(
             "SELECT entity, entity_id, status, attempts, last_error FROM outbox ORDER BY _id DESC LIMIT 100", null).use { c ->

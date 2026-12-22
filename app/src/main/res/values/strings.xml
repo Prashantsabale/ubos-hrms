@@ -25,12 +25,20 @@
 
     <string name="login_username">Username</string>
     <string name="login_password">Password</string>
+    <string name="login_confirm_password">Confirm password</string>
     <string name="login_button">Sign in securely</string>
-    <string name="login_hint">Demo superuser: prashant / admin@1234</string>
+    <string name="setup_button">Create password &amp; sign in</string>
+    <string name="login_hint">Authorized UBOS access only. Sessions expire after 12 hours.</string>
+    <string name="setup_hint">First run: create the superuser password. It is stored only as a salted hash.</string>
+    <string name="password_policy">Minimum 8 characters, with at least one letter and one digit.</string>
     <string name="login_required">Enter both username and password</string>
     <string name="login_failed">Invalid credentials. Access denied.</string>
+    <string name="login_locked">Too many failed attempts. Try again in %1$d seconds.</string>
+    <string name="login_attempts_left">Invalid credentials. %1$d attempt(s) left.</string>
     <string name="login_tagline">Universal Business Operations Suite</string>
     <string name="login_show_password">Show password</string>
+    <string name="change_password">Change password</string>
+    <string name="password_changed">Password changed. Sign in again.</string>
 
     <string name="drawer_subtitle">Superuser · unrestricted access</string>
     <string name="viewing_as">VIEWING AS</string>

@@ -31,6 +31,8 @@ class PayrollFragment : Fragment() {
 
         binding.runButton.setOnClickListener { runPayroll() }
         binding.finalizeButton.setOnClickListener { finalizeRun() }
+        binding.approveButton.setOnClickListener { approveRun() }
+        binding.rejectButton.setOnClickListener { rejectRun() }
         binding.calcButton.setOnClickListener { calculate() }
         binding.attestButton.setOnClickListener { attest() }
 
@@ -79,7 +81,7 @@ class PayrollFragment : Fragment() {
         }
         executor.execute {
             val result = runCatching {
-                AppContainer.payroll.finalize(activeRun, "${AppContainer.prefs.actorName}-checker")
+                AppContainer.payroll.finalize(activeRun)
                 "Run #$activeRun FINALIZED after 19-point audit sign-off"
             }
             activity?.runOnUiThread {
@@ -89,6 +91,48 @@ class PayrollFragment : Fragment() {
                 load()
             }
         }
+    }
+
+    private fun approveRun() {
+        if (activeRun == 0L) { binding.statusText.text = "Run a period first."; return }
+        executor.execute {
+            val result = runCatching {
+                AppContainer.payroll.approve(activeRun)
+                "Run #$activeRun APPROVED by ${AppContainer.prefs.actorName}"
+            }
+            activity?.runOnUiThread {
+                result.onSuccess { binding.statusText.text = it }
+                    .onFailure { binding.statusText.text = "Approval blocked: ${it.message}" }
+                vm.refresh(); load()
+            }
+        }
+    }
+
+    private fun rejectRun() {
+        if (activeRun == 0L) { binding.statusText.text = "Run a period first."; return }
+        val input = android.widget.EditText(requireContext()).apply {
+            hint = "Rejection reason (recorded in the audit trail)"
+            setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(), com.ubos.hr.R.color.ubos_ink))
+        }
+        androidx.appcompat.app.AlertDialog.Builder(requireContext())
+            .setTitle("Reject run #$activeRun?")
+            .setView(input)
+            .setPositiveButton("Reject") { _, _ ->
+                executor.execute {
+                    val reason = input.text?.toString().orEmpty()
+                    val result = runCatching {
+                        AppContainer.payroll.reject(activeRun, reason)
+                        "Run #$activeRun REJECTED"
+                    }
+                    activity?.runOnUiThread {
+                        result.onSuccess { binding.statusText.text = it }
+                            .onFailure { binding.statusText.text = "Rejection blocked: ${it.message}" }
+                        vm.refresh(); load()
+                    }
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun calculate() {
@@ -147,16 +191,28 @@ class PayrollFragment : Fragment() {
 
     private fun load() {
         executor.execute {
-            val runs = AppContainer.payroll.runs()
-            val pack = AppContainer.payroll.rulePack()
+            val loaded = runCatching {
+                val runs = AppContainer.payroll.runs()
+                runs to AppContainer.payroll.rulePack()
+            }
             activity?.runOnUiThread {
-                binding.runsText.text =
-                    "Rule pack: ${pack.id} v${pack.version} · verified=${pack.verified}\n" +
-                    "Approved by: ${pack.approvedBy.ifBlank { "—" }}\nSource: ${pack.sourceRef}\n\nRecent runs:\n" +
-                    runs.joinToString("\n") { "#${it.id} ${it.period} ${it.status} ${it.headcount} heads net=${it.netTotal}" }
-                        .ifBlank { "No runs yet" }
-                binding.statusText.text = if (!pack.verified)
-                    "STATUTORY RULES UNVERIFIED — finalization is blocked." else "Statutory rules verified and unlocked."
+                loaded.onSuccess { (runs, pack) ->
+                    if (activeRun == 0L) {
+                        activeRun = runs.firstOrNull {
+                            it.status == "DRAFT" || it.status == "APPROVED"
+                        }?.id ?: 0L
+                    }
+                    binding.runsText.text =
+                        "Rule pack: ${pack.id} v${pack.version} · verified=${pack.verified}\n" +
+                        "Approved by: ${pack.approvedBy.ifBlank { "—" }}\nSource: ${pack.sourceRef}\n\nRecent runs:\n" +
+                        runs.joinToString("\n") { "#${it.id} ${it.period} ${it.status} ${it.headcount} heads net=${it.netTotal}" }
+                            .ifBlank { "No runs yet" }
+                    binding.statusText.text = if (!pack.verified)
+                        "STATUTORY RULES UNVERIFIED — finalization is blocked."
+                    else "Statutory rules verified. Active run: ${if (activeRun == 0L) "none" else "#$activeRun"}."
+                }.onFailure {
+                    binding.runsText.text = "Payroll access denied for role '${AppContainer.prefs.roleName}'."
+                }
             }
         }
     }

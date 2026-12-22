@@ -89,7 +89,7 @@ class RetailAuditFragment : PanelFragment() {
         rows = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
         panel.panelControls.addView(rows)
         executor.execute {
-            val items = AppContainer.retail.items()
+            val items = runCatching { AppContainer.retail.items() }.getOrDefault(emptyList())
             activity?.runOnUiThread {
                 items.forEach { item ->
                     val row = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
@@ -117,8 +117,10 @@ class RetailAuditFragment : PanelFragment() {
     }
 
     private fun score() {
-        val s = AppContainer.retail.score(store.text.toString(), day.text.toString())
-        panel.panelOutput.text = "Store ${store.text} · ${day.text}\nRecorded ${s.second} items · ${s.first} PASS"
+        val s = runCatching { AppContainer.retail.score(store.text.toString(), day.text.toString()) }
+        panel.panelOutput.text = s.map {
+            "Store ${store.text} · ${day.text}\nRecorded ${it.second} items · ${it.first} PASS"
+        }.getOrElse { "Retail audit access denied for role '${AppContainer.prefs.roleName}'." }
     }
 }
 
@@ -129,7 +131,11 @@ class MasterStudioFragment : PanelFragment() {
 
     override fun build() {
         panel.panelTitle.text = "Master Studio · no-code masters"
-        definitions = AppContainer.masters.definitions()
+        val loaded = runCatching { AppContainer.masters.definitions() }
+        definitions = loaded.getOrDefault(emptyList())
+        if (loaded.isFailure) {
+            panel.panelOutput.text = "Master Studio access denied for role '${AppContainer.prefs.roleName}'."
+        }
         defSpinner = spinner(definitions.map { it.name })
         panel.panelControls.addView(defSpinner)
         fieldsBox = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
@@ -183,10 +189,15 @@ class MasterStudioFragment : PanelFragment() {
     private fun listRecords() {
         executor.execute {
             val def = definitions.getOrNull(defSpinner.selectedItemPosition) ?: return@execute
-            val lines = AppContainer.masters.records(def.id).map { (id, obj) -> "#$id ${obj.toString().take(140)}" }
+            val loaded = runCatching { AppContainer.masters.records(def.id) }
             activity?.runOnUiThread {
-                panel.panelOutput.text = "Definition '${def.name}' fields: ${def.fields.joinToString { it.name }}\n\n" +
-                    if (lines.isEmpty()) "No records yet" else lines.joinToString("\n")
+                loaded.onSuccess { records ->
+                    val lines = records.map { (id, obj) -> "#$id ${obj.toString().take(140)}" }
+                    panel.panelOutput.text = "Definition '${def.name}' fields: ${def.fields.joinToString { it.name }}\n\n" +
+                        if (lines.isEmpty()) "No records yet" else lines.joinToString("\n")
+                }.onFailure {
+                    panel.panelOutput.text = "Master Studio access denied for role '${AppContainer.prefs.roleName}'."
+                }
             }
         }
     }
@@ -203,10 +214,14 @@ class SyncConsoleFragment : PanelFragment() {
         panel.panelControls.addView(token)
         panel.panelControls.addView(strategy)
         panel.panelControls.addView(button("Save settings") {
-            AppContainer.prefs.gatewayUrl = url.text.toString().trim()
-            AppContainer.prefs.token = token.text.toString().trim()
-            AppContainer.prefs.strategy = SyncStrategy.valueOf(strategy.selectedItem.toString())
-            panel.panelOutput.text = "Settings saved locally. Credentials never leave this device."
+            runCatching {
+                AppContainer.sync.configure(url.text.toString(), token.text.toString(),
+                    SyncStrategy.valueOf(strategy.selectedItem.toString()))
+            }.onSuccess {
+                panel.panelOutput.text = "Settings saved locally. Credentials never leave this device."
+            }.onFailure {
+                panel.panelOutput.text = "Blocked: ${it.message}"
+            }
         })
         panel.panelControls.addView(button("Sync now") {
             panel.panelOutput.text = "Syncing…"
@@ -220,9 +235,11 @@ class SyncConsoleFragment : PanelFragment() {
             }
         })
         executor.execute {
-            val lines = AppContainer.sync.queue()
+            val lines = runCatching { AppContainer.sync.queue() }
             activity?.runOnUiThread {
-                panel.panelOutput.text = "Last: ${AppContainer.sync.lastResult()}\n\n" + lines.joinToString("\n")
+                panel.panelOutput.text = lines.map {
+                    "Last: ${AppContainer.sync.lastResult()}\n\n" + it.joinToString("\n")
+                }.getOrElse { "Sync queue access denied for role '${AppContainer.prefs.roleName}'." }
             }
         }
     }
@@ -237,12 +254,14 @@ class AuditLogFragment : PanelFragment() {
 
     private fun render() {
         executor.execute {
-            val events = AppContainer.audit.recent(200)
+            val events = runCatching { AppContainer.audit.recent(200) }
             activity?.runOnUiThread {
-                panel.panelOutput.text = events.joinToString("\n") {
-                    "${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(it.ts))} " +
-                        "${it.action} ${it.entity}:${it.entityId} by ${it.actor} (${it.role}) — ${it.detail}"
-                }.ifBlank { "No audit events recorded yet" }
+                panel.panelOutput.text = events.map { list ->
+                    list.joinToString("\n") {
+                        "${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(it.ts))} " +
+                            "${it.action} ${it.entity}:${it.entityId} by ${it.actor} (${it.role}) — ${it.detail}"
+                    }.ifBlank { "No audit events recorded yet" }
+                }.getOrElse { "Audit log access denied for role '${AppContainer.prefs.roleName}'." }
             }
         }
     }

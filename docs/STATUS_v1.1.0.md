@@ -3,6 +3,13 @@
 This release is the **Android application**. It does not yet claim to satisfy the full
 "Universal Business Operating System" master prompt. Status codes: DONE, PARTIAL, NOT DONE.
 
+> **Post-release correction (22 December 2026):** the Phase 1 stabilization work in the
+> working tree is **not part of the v1.1.0 release**. The released v1.1.0 APK still contains
+> the defects corrected later: payroll finalization was unreachable (AUD-15/AUD-17), payroll
+> breakdown was lossy on reload, RBAC was not enforced in several repositories, and
+> authentication used a shipped default credential. See `docs/PHASE1_TECHNICAL_REPORT.md`.
+> The rows below describe v1.1.0 as released.
+
 ## Delivered in v1.1.0 (Android APK)
 
 | Area | Status | Notes |
@@ -16,7 +23,7 @@ This release is the **Android application**. It does not yet claim to satisfy th
 | Dashboard KPIs + live chart | DONE | DB-backed counts, custom bar chart, statutory progress, quick actions. |
 | Employees list/search/filter/add/edit/delete | DONE | Persisted in SQLite with audit + outbox. |
 | Attendance punch in/out, evaluate, queue/history | DONE | Offline punch queue, sync status. |
-| Payroll run/finalize, calculator, 19-point audit | DONE | Finalization blocked on critical findings and unverified rules. |
+| Payroll run/finalize, calculator, 19-point audit | PARTIAL | Finalization was unreachable in v1.1.0: AUD-15 always failed (checker stored after audit) and AUD-17 always failed (run totals never persisted). Corrected in unreleased Phase 1 work. |
 | Superuser statutory PT/LWF unlock | DONE (app flow) | Requires official source reference; rule values remain illustrative until legally verified. |
 | Retail checklist | DONE | 20 items, PASS/FAIL/NA persisted per store/day. |
 | Master Studio | DONE | Dynamic masters + record entry. |
@@ -28,7 +35,9 @@ This release is the **Android application**. It does not yet claim to satisfy th
 | US payroll engine | NOT DONE | Indian-engine architecture only. |
 | Full ERP departmental modules | NOT DONE | Retail/Master/Sync/Audit/Roles exist; Finance, Procurement, CRM, IT, Legal etc. not built. |
 | Report Builder / Import-Export Studio / AI layer | NOT DONE | Documented as roadmap. |
-| Runtime UI automation tests | PARTIAL | Robolectric cannot run on this aarch64 host (no native runtime, no adb device). JVM domain/auth tests run; UI wiring verified by build + code review only. |
+| Runtime UI automation tests | BLOCKED | Robolectric cannot run on this aarch64 host (no native runtime) and no adb device is attached. JVM domain/auth tests run; UI wiring is verified by build + code review only. |
+| Repository-level RBAC | PARTIAL | Permission/scope checks existed for employees and payroll only; other repositories relied on UI checks. Corrected in unreleased Phase 1 work. |
+| Authentication hardening | PARTIAL | v1.1.0 shipped a default superuser credential and plaintext session metadata. Phase 1 work replaces it with a hashed, owner-created credential, lockout and expiry (unreleased). |
 
 ## Verified evidence
 

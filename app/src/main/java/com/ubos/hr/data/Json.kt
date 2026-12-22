@@ -65,6 +65,47 @@ internal fun jsonToRulePack(json: String): RulePack {
     )
 }
 
+internal fun payrollResultToJson(r: com.ubos.hr.domain.PayrollResult): String {
+    val warnings = JSONArray(); r.warnings.forEach(warnings::put)
+    return JSONObject()
+        .put("employeeId", r.employeeId).put("employeeCode", r.employeeCode)
+        .put("basicProrated", r.basicProrated.toPlainString())
+        .put("hraProrated", r.hraProrated.toPlainString())
+        .put("conveyanceProrated", r.conveyanceProrated.toPlainString())
+        .put("specialProrated", r.specialProrated.toPlainString())
+        .put("incentive", r.incentive.toPlainString()).put("arrears", r.arrears.toPlainString())
+        .put("gross", r.gross.toPlainString()).put("lwpDeduction", r.lwpDeduction.toPlainString())
+        .put("otAmount", r.otAmount.toPlainString())
+        .put("pfEmployee", r.pfEmployee.toPlainString()).put("pfEmployer", r.pfEmployer.toPlainString())
+        .put("esiEmployee", r.esiEmployee.toPlainString()).put("esiEmployer", r.esiEmployer.toPlainString())
+        .put("professionalTax", r.professionalTax.toPlainString()).put("lwf", r.lwf.toPlainString())
+        .put("tds", r.tds.toPlainString()).put("loanRecovery", r.loanRecovery.toPlainString())
+        .put("totalDeductions", r.totalDeductions.toPlainString()).put("net", r.net.toPlainString())
+        .put("employerCost", r.employerCost.toPlainString())
+        .put("warnings", warnings).put("formulaVersion", r.formulaVersion).toString()
+}
+
+internal fun jsonToPayrollResult(json: String): com.ubos.hr.domain.PayrollResult {
+    val o = JSONObject(json)
+    fun m(key: String) = Money.of(o.optString(key, "0"))
+    val warnArr = o.optJSONArray("warnings") ?: JSONArray()
+    return com.ubos.hr.domain.PayrollResult(
+        employeeId = o.optLong("employeeId", 0),
+        employeeCode = o.optString("employeeCode", ""),
+        basicProrated = m("basicProrated"), hraProrated = m("hraProrated"),
+        conveyanceProrated = m("conveyanceProrated"), specialProrated = m("specialProrated"),
+        incentive = m("incentive"), arrears = m("arrears"), gross = m("gross"),
+        lwpDeduction = m("lwpDeduction"), otAmount = m("otAmount"),
+        pfEmployee = m("pfEmployee"), pfEmployer = m("pfEmployer"),
+        esiEmployee = m("esiEmployee"), esiEmployer = m("esiEmployer"),
+        professionalTax = m("professionalTax"), lwf = m("lwf"), tds = m("tds"),
+        loanRecovery = m("loanRecovery"), totalDeductions = m("totalDeductions"),
+        net = m("net"), employerCost = m("employerCost"),
+        warnings = (0 until warnArr.length()).map { warnArr.getString(it) },
+        formulaVersion = o.optString("formulaVersion", "1.0"),
+    )
+}
+
 internal fun fieldsToJson(fields: List<MasterField>): String {
     val arr = JSONArray()
     fields.forEach {

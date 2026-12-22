@@ -28,7 +28,7 @@ class AttendanceFragment : Fragment() {
         binding = FragmentAttendanceBinding.inflate(inflater, container, false)
         binding.dayInput.setText(SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()))
 
-        val employees = AppContainer.employees.visible()
+        val employees = runCatching { AppContainer.employees.visible() }.getOrDefault(emptyList())
         employeeIds = employees.map { it.id }
         val names = employees.map { "${it.employeeCode} · ${it.name}" }
         binding.employeeSpinner.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_item, names).apply {
@@ -73,13 +73,19 @@ class AttendanceFragment : Fragment() {
         }
         executor.execute {
             val now = System.currentTimeMillis()
-            val epoch = if (source == "OUT") {
-                val last = AppContainer.attendance.punches(id, day).maxOfOrNull { it.epochMillis } ?: 0L
-                maxOf(now, last + 60_000L)
-            } else now
-            AppContainer.attendance.addPunch(id, epoch, source, day)
+            val result = runCatching {
+                val epoch = if (source == "OUT") {
+                    val last = AppContainer.attendance.punches(id, day).maxOfOrNull { it.epochMillis } ?: 0L
+                    maxOf(now, last + 60_000L)
+                } else now
+                AppContainer.attendance.addPunch(id, epoch, source, day)
+            }
             activity?.runOnUiThread {
-                Toast.makeText(requireContext(), "$source punch saved locally and queued for sync", Toast.LENGTH_SHORT).show()
+                result.onSuccess {
+                    Toast.makeText(requireContext(), "$source punch saved locally and queued for sync", Toast.LENGTH_SHORT).show()
+                }.onFailure {
+                    Toast.makeText(requireContext(), "Blocked: ${it.message}", Toast.LENGTH_LONG).show()
+                }
                 vm.refresh()
                 render()
             }
@@ -112,19 +118,26 @@ class AttendanceFragment : Fragment() {
 
     private fun render() {
         executor.execute {
-            val id = selectedId() ?: -1L
-            val punches = if (id > 0) AppContainer.attendance.punches(id, binding.dayInput.text?.toString().orEmpty()) else emptyList()
-            val days = if (id > 0) AppContainer.attendance.days(id) else emptyList()
-            val pending = AppContainer.attendance.pendingPunches()
+            val loaded = runCatching {
+                val id = selectedId() ?: -1L
+                val punches = if (id > 0) AppContainer.attendance.punches(id, binding.dayInput.text?.toString().orEmpty()) else emptyList()
+                val days = if (id > 0) AppContainer.attendance.days(id) else emptyList()
+                Triple(punches, days, AppContainer.attendance.pendingPunches())
+            }
             val outbox = AppContainer.sync.pending()
             activity?.runOnUiThread {
-                binding.syncStatusText.text =
-                    "Offline queue: $pending unsynced punches · $outbox outbox records · last: ${AppContainer.sync.lastResult()}"
-                binding.queueText.text =
-                    "Selected day punches: " + (punches.joinToString { "${it.source}@${it.epochMillis}" }.ifBlank { "none" }) +
-                    "\n\nRecent attendance (${days.size}):\n" +
-                    days.joinToString("\n") { "${it.day}: ${it.status} paid=${it.paidDays} flags=${it.flags.joinToString()}" }
-                        .ifBlank { "No evaluated days yet" }
+                loaded.onSuccess { (punches, days, pending) ->
+                    binding.syncStatusText.text =
+                        "Offline queue: $pending unsynced punches · $outbox outbox records · last: ${AppContainer.sync.lastResult()}"
+                    binding.queueText.text =
+                        "Selected day punches: " + (punches.joinToString { "${it.source}@${it.epochMillis}" }.ifBlank { "none" }) +
+                        "\n\nRecent attendance (${days.size}):\n" +
+                        days.joinToString("\n") { "${it.day}: ${it.status} paid=${it.paidDays} flags=${it.flags.joinToString()}" }
+                            .ifBlank { "No evaluated days yet" }
+                }.onFailure {
+                    binding.syncStatusText.text = "Attendance access denied for role '${AppContainer.prefs.roleName}'."
+                    binding.queueText.text = ""
+                }
             }
         }
     }
