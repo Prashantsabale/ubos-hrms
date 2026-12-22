@@ -29,6 +29,7 @@ class SyncEngine(private val db: UbosDbHelper, private val prefs: AppPrefs) {
 
     /** Gateway credentials and sync strategy may only be changed by a sync administrator. */
     fun configure(gatewayUrl: String, token: String, strategy: SyncStrategy) {
+        if (!prefs.sessionActive) throw SecurityException("Authentication required")
         if (!com.ubos.hr.domain.RbacPolicy.can(prefs.roleName, com.ubos.hr.domain.Permission.MANAGE_SYNC)) {
             throw SecurityException("Role '${prefs.roleName}' cannot change sync configuration")
         }
@@ -54,6 +55,7 @@ class SyncEngine(private val db: UbosDbHelper, private val prefs: AppPrefs) {
     /** Call only from a background thread. Returns a human-readable summary. */
     @Synchronized
     fun syncOnce(): String {
+        if (!prefs.sessionActive) throw SecurityException("Authentication required")
         if (!com.ubos.hr.domain.RbacPolicy.can(prefs.roleName, com.ubos.hr.domain.Permission.MANAGE_SYNC)) {
             throw SecurityException("Role '${prefs.roleName}' cannot trigger synchronization")
         }
@@ -176,6 +178,7 @@ class SyncEngine(private val db: UbosDbHelper, private val prefs: AppPrefs) {
     }
 
     fun queue(): List<String> {
+        if (!prefs.sessionActive) throw SecurityException("Authentication required")
         if (!com.ubos.hr.domain.RbacPolicy.can(prefs.roleName, com.ubos.hr.domain.Permission.VIEW_INTEGRATIONS)) {
             throw SecurityException("Role '${prefs.roleName}' cannot view the sync queue")
         }

@@ -35,6 +35,7 @@ class AddEmployeeDialogFragment : DialogFragment() {
         binding.nameInput.setText(e?.name ?: "")
         binding.positionInput.setText(e?.position ?: "")
         binding.salaryInput.setText(e?.salary?.toPlainString() ?: "")
+        binding.exitDateInput.setText(e?.exitDate ?: "")
         var hireDate = e?.hireDate ?: "2026-01-01"
         binding.hireDateButton.text = hireDate
         binding.hireDateButton.setOnClickListener {
@@ -88,6 +89,7 @@ class AddEmployeeDialogFragment : DialogFragment() {
                             position = binding.positionInput.text?.toString()?.trim().orEmpty(),
                             salary = Money.of(salary),
                             hireDate = hireDate,
+                            exitDate = binding.exitDateInput.text?.toString()?.trim().orEmpty(),
                             branchId = binding.branchInput.text?.toString()?.ifBlank { "B1" } ?: "B1",
                             departmentId = binding.departmentInput.text?.toString()?.ifBlank { "RETAIL" } ?: "RETAIL",
                             roleName = role.ifBlank { "Employee (System)" },

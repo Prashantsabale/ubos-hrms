@@ -29,6 +29,7 @@ data class PeriodCalendar(
     val daysInMonth: Int,
     val eligibleDays: Int,
     val joinedMidMonth: Boolean,
+    val exitedMidMonth: Boolean = false,
 )
 
 data class ResolvedPaidDays(
@@ -40,9 +41,10 @@ data class ResolvedPaidDays(
 /**
  * Calendar and paid-day resolution for a payroll period.
  *
- * Joining mid-month caps payable days at the eligible days. An exit date is not
- * modelled by the current employee master, so mid-month exits are an OPEN
- * AMBIGUITY that needs an owner-defined policy; nothing is silently assumed.
+ * Joining and last working date both cap payable days to the eligible window
+ * inside the period. Owner-approved policy: salary is prorated through the
+ * employee's last working date using the calendar-day convention already used
+ * by the payroll engine (denominator = days in month).
  */
 object PayrollCalendar {
     private val PERIOD = Regex("\\d{4}-\\d{2}")
@@ -57,22 +59,45 @@ object PayrollCalendar {
         return c.getActualMaximum(Calendar.DAY_OF_MONTH)
     }
 
-    fun of(period: String, hireDate: String? = null): PeriodCalendar {
+    private val DATE = Regex("\\d{4}-\\d{2}-\\d{2}")
+
+    /**
+     * Eligible calendar days for [period], bounded by the joining date and the
+     * owner-approved last working date. Both bounds are inclusive.
+     */
+    fun of(period: String, hireDate: String? = null, exitDate: String? = null): PeriodCalendar {
         val days = daysInMonth(period)
-        if (hireDate.isNullOrBlank() || !Regex("\\d{4}-\\d{2}-\\d{2}").matches(hireDate)) {
-            return PeriodCalendar(period, days, days, false)
-        }
-        val hireYear = hireDate.substring(0, 4).toInt()
-        val hireMonth = hireDate.substring(5, 7).toInt()
-        val hireDay = hireDate.substring(8, 10).toInt()
         val pYear = period.substring(0, 4).toInt()
         val pMonth = period.substring(5, 7).toInt()
-        val eligible = when {
-            hireYear > pYear || (hireYear == pYear && hireMonth > pMonth) -> 0
-            hireYear == pYear && hireMonth == pMonth -> (days - hireDay + 1).coerceAtLeast(0)
+
+        fun parse(date: String?): Triple<Int, Int, Int>? =
+            date?.takeIf { DATE.matches(it) }?.let {
+                Triple(it.substring(0, 4).toInt(), it.substring(5, 7).toInt(), it.substring(8, 10).toInt())
+            }
+
+        val hire = parse(hireDate)
+        val exit = parse(exitDate)
+        val startDay = when {
+            hire == null -> 1
+            hire.first > pYear || (hire.first == pYear && hire.second > pMonth) -> 0
+            hire.first == pYear && hire.second == pMonth -> hire.third
+            else -> 1
+        }
+        val endDay = when {
+            exit == null -> days
+            exit.first < pYear || (exit.first == pYear && exit.second < pMonth) -> 0
+            exit.first == pYear && exit.second == pMonth -> exit.third.coerceAtMost(days)
             else -> days
         }
-        return PeriodCalendar(period, days, eligible, eligible in 1 until days)
+        val eligible = if (startDay == 0 || endDay == 0 || endDay < startDay) 0
+                       else endDay - startDay + 1
+        return PeriodCalendar(
+            period = period,
+            daysInMonth = days,
+            eligibleDays = eligible,
+            joinedMidMonth = startDay > 1,
+            exitedMidMonth = exit != null && endDay in 1 until days,
+        )
     }
 
     fun resolvePaidDays(paidDays: BigDecimal, calendar: PeriodCalendar): ResolvedPaidDays {
@@ -90,6 +115,7 @@ object PayrollCalendar {
             warnings.add("PAID_DAYS_EXCEED_DENOMINATOR")
         }
         if (calendar.joinedMidMonth) warnings.add("JOINED_MID_PERIOD")
+        if (calendar.exitedMidMonth) warnings.add("EXITED_MID_PERIOD")
         // Normalise the scale so equal amounts compare equal regardless of the branch taken.
         exact = exact.setScale(2, RoundingMode.HALF_UP)
         return ResolvedPaidDays(exact, exact.toInt(), warnings)

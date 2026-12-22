@@ -10,6 +10,8 @@ data class Employee(
     val position: String = "",
     val salary: BigDecimal = Money.ZERO,
     val hireDate: String,
+    /** Optional last working date (YYYY-MM-DD). Payroll prorates through this date. */
+    val exitDate: String = "",
     val employeeCode: String = "",
     override val branchId: String = "",
     override val departmentId: String = "",
@@ -53,6 +55,20 @@ data class AuditEvent(
     val entity: String,
     val entityId: String,
     val detail: String,
+)
+
+data class PayrollExceptionRow(
+    val id: Long,
+    val runId: Long,
+    val employeeId: Long,
+    val employeeCode: String,
+    val employeeName: String,
+    val type: String,
+    val status: String,
+    val createdAt: Long,
+    val resolvedAt: Long?,
+    val resolvedBy: String,
+    val note: String,
 )
 
 data class PayrollRunRow(

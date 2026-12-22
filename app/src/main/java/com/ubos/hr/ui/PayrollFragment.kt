@@ -33,6 +33,7 @@ class PayrollFragment : Fragment() {
         binding.finalizeButton.setOnClickListener { finalizeRun() }
         binding.approveButton.setOnClickListener { approveRun() }
         binding.rejectButton.setOnClickListener { rejectRun() }
+        binding.resolveButton.setOnClickListener { resolveException() }
         binding.calcButton.setOnClickListener { calculate() }
         binding.attestButton.setOnClickListener { attest() }
 
@@ -135,6 +136,50 @@ class PayrollFragment : Fragment() {
             .show()
     }
 
+    private fun resolveException() {
+        if (activeRun == 0L) {
+            binding.statusText.text = "Run a period first."
+            return
+        }
+        executor.execute {
+            val loaded = runCatching { AppContainer.payroll.exceptions(activeRun) }
+            activity?.runOnUiThread {
+                loaded.onSuccess { rows ->
+                    val open = rows.filter { it.status == com.ubos.hr.domain.AttendanceExceptionPolicy.STATUS_OPEN }
+                    if (open.isEmpty()) {
+                        binding.statusText.text = "No open attendance exceptions for run #$activeRun."
+                        return@onSuccess
+                    }
+                    val labels = open.map { "${it.employeeCode} · ${it.employeeName}" }.toTypedArray()
+                    androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                        .setTitle("Verify attendance exception")
+                        .setMessage("Attendance must already be recorded and evaluated. This approval is audited and recalculates the employee payroll.")
+                        .setItems(labels) { _, which ->
+                            val row = open[which]
+                            executor.execute {
+                                val result = runCatching {
+                                    AppContainer.payroll.resolveAttendanceException(activeRun, row.employeeId)
+                                }
+                                activity?.runOnUiThread {
+                                    result.onSuccess {
+                                        binding.statusText.text =
+                                            "Attendance verified; payroll recalculated for ${row.employeeCode}."
+                                    }.onFailure {
+                                        binding.statusText.text = "Blocked: ${it.message}"
+                                    }
+                                    vm.refresh(); load()
+                                }
+                            }
+                        }
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show()
+                }.onFailure {
+                    binding.statusText.text = "Attendance exceptions unavailable: ${it.message}"
+                }
+            }
+        }
+    }
+
     private fun calculate() {
         val basic = binding.calcBasic.text?.toString()?.toBigDecimalOrNull() ?: BigDecimal.ZERO
         val allowances = binding.calcHra.text?.toString()?.toBigDecimalOrNull() ?: BigDecimal.ZERO
@@ -193,20 +238,32 @@ class PayrollFragment : Fragment() {
         executor.execute {
             val loaded = runCatching {
                 val runs = AppContainer.payroll.runs()
-                runs to AppContainer.payroll.rulePack()
+                val pack = AppContainer.payroll.rulePack()
+                if (activeRun == 0L) {
+                    activeRun = runs.firstOrNull {
+                        it.status == "DRAFT" || it.status == "APPROVED"
+                    }?.id ?: 0L
+                }
+                val exceptions =
+                    if (activeRun == 0L) emptyList() else AppContainer.payroll.exceptions(activeRun)
+                Triple(runs, pack, exceptions)
             }
             activity?.runOnUiThread {
-                loaded.onSuccess { (runs, pack) ->
-                    if (activeRun == 0L) {
-                        activeRun = runs.firstOrNull {
-                            it.status == "DRAFT" || it.status == "APPROVED"
-                        }?.id ?: 0L
+                loaded.onSuccess { (runs, pack, exceptions) ->
+                    val open = exceptions.count {
+                        it.status == com.ubos.hr.domain.AttendanceExceptionPolicy.STATUS_OPEN
                     }
                     binding.runsText.text =
                         "Rule pack: ${pack.id} v${pack.version} · verified=${pack.verified}\n" +
                         "Approved by: ${pack.approvedBy.ifBlank { "—" }}\nSource: ${pack.sourceRef}\n\nRecent runs:\n" +
                         runs.joinToString("\n") { "#${it.id} ${it.period} ${it.status} ${it.headcount} heads net=${it.netTotal}" }
-                            .ifBlank { "No runs yet" }
+                            .ifBlank { "No runs yet" } +
+                        "\n\nAttendance exceptions (active run): " +
+                        if (exceptions.isEmpty()) "none"
+                        else "$open open / ${exceptions.size} total\n" + exceptions.joinToString("\n") {
+                            "${it.status} ${it.employeeCode} ${it.type}" +
+                                if (it.resolvedBy.isNotBlank()) " by ${it.resolvedBy}" else ""
+                        }
                     binding.statusText.text = if (!pack.verified)
                         "STATUTORY RULES UNVERIFIED — finalization is blocked."
                     else "Statutory rules verified. Active run: ${if (activeRun == 0L) "none" else "#$activeRun"}."

@@ -15,7 +15,7 @@ This release is the **Android application**. It does not yet claim to satisfy th
 | Area | Status | Notes |
 |---|---|---|
 | Login screen as launcher entry | DONE | `AuthActivity`; session persisted; logout in drawer. |
-| Superuser `prashant` / `admin@1234` | DONE | Role `SUPERUSER`, display name Prashant Sabale; unrestricted RBAC bypass + role switching. |
+| Superuser `prashant` | DONE (v1.1.0) | Role `SUPERUSER`, display name Prashant Sabale; unrestricted RBAC bypass + role switching. The shipped v1.1.0 credential is compromised and has been removed from the codebase; Phase 1 requires the owner to create a new password on first launch. |
 | Adaptive vector launcher icon | DONE | Crimson/gold monogram adaptive icon (`mipmap-anydpi-v26`). |
 | Material 3 theme, contrast | DONE | Crimson/gold palette; high-contrast ink/muted text; no grey-on-grey. |
 | Bottom navigation with icons/labels | DONE | 5 tabs, visible icons, labeled. |

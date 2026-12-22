@@ -18,7 +18,9 @@ class AuthActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         AppContainer.init(this)
 
-        if (AuthManager.current(this) != null) {
+        val existing = AuthManager.current(this)
+        AppContainer.prefs.sessionActive = existing != null
+        if (existing != null) {
             startActivity(Intent(this, MainActivity::class.java))
             finish()
             return
@@ -109,6 +111,7 @@ class AuthActivity : AppCompatActivity() {
 
     private fun openMain(session: UserSession) {
         AuthManager.saveSession(this, session)
+        AppContainer.prefs.sessionActive = true
         AppContainer.prefs.roleName = session.roleName
         AppContainer.prefs.actorName = session.displayName
         AppContainer.audit.log("LOGIN", "auth", session.username, "Signed in as ${session.roleName}")

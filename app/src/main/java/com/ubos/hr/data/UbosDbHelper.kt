@@ -13,7 +13,7 @@ import java.math.BigDecimal
 class UbosDbHelper(context: Context) : SQLiteOpenHelper(context, "ubos.db", null, DB_VERSION) {
 
     companion object {
-        const val DB_VERSION = 1
+        const val DB_VERSION = 2
 
         // The first five columns preserve the authoritative employee schema from the specification.
         private const val CREATE_EMPLOYEES = """
@@ -23,6 +23,7 @@ class UbosDbHelper(context: Context) : SQLiteOpenHelper(context, "ubos.db", null
               position TEXT,
               salary REAL DEFAULT 0,
               hire_date TEXT NOT NULL,
+              exit_date TEXT DEFAULT '',
               employee_code TEXT UNIQUE,
               branch_id TEXT DEFAULT 'B1',
               department_id TEXT DEFAULT 'RETAIL',
@@ -42,7 +43,21 @@ class UbosDbHelper(context: Context) : SQLiteOpenHelper(context, "ubos.db", null
               updated_at INTEGER DEFAULT 0
             )"""
 
+        // Open attendance exceptions block payroll finalization until an authorized approval.
+        private const val CREATE_PAYROLL_EXCEPTIONS = """CREATE TABLE IF NOT EXISTS payroll_exceptions (
+            _id INTEGER PRIMARY KEY AUTOINCREMENT,
+            run_id INTEGER NOT NULL,
+            employee_id INTEGER NOT NULL,
+            type TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'OPEN',
+            created_at INTEGER,
+            resolved_at INTEGER,
+            resolved_by TEXT DEFAULT '',
+            note TEXT DEFAULT '',
+            UNIQUE(run_id, employee_id, type))"""
+
         private val OTHER_TABLES = listOf(
+            CREATE_PAYROLL_EXCEPTIONS,
             """CREATE TABLE users (_id INTEGER PRIMARY KEY AUTOINCREMENT, employee_id INTEGER,
                 name TEXT, role_name TEXT, branch_id TEXT, department_id TEXT, active INTEGER DEFAULT 1)""",
             """CREATE TABLE attendance_punches (_id INTEGER PRIMARY KEY AUTOINCREMENT, employee_id INTEGER NOT NULL,
@@ -115,7 +130,11 @@ class UbosDbHelper(context: Context) : SQLiteOpenHelper(context, "ubos.db", null
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Additive-only policy: future migrations must be reviewed and approved before execution.
+        // Additive-only policy: existing rows and columns are preserved; nothing is dropped.
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE employees ADD COLUMN exit_date TEXT DEFAULT ''")
+            db.execSQL(CREATE_PAYROLL_EXCEPTIONS)
+        }
     }
 
     private fun seed(db: SQLiteDatabase) {
@@ -176,6 +195,7 @@ class UbosDbHelper(context: Context) : SQLiteOpenHelper(context, "ubos.db", null
         if (e.id > 0) put("_id", e.id)
         put("name", e.name); put("position", e.position)
         put("salary", e.salary.toDouble()); put("hire_date", e.hireDate)
+        put("exit_date", e.exitDate)
         put("employee_code", e.employeeCode); put("branch_id", e.branchId)
         put("department_id", e.departmentId); put("designation", e.designation)
         put("role_name", e.roleName); put("active", if (e.active) 1 else 0)
@@ -236,6 +256,7 @@ class UbosDbHelper(context: Context) : SQLiteOpenHelper(context, "ubos.db", null
         position = c.getString(c.getColumnIndexOrThrow("position")) ?: "",
         salary = Money.of(c.getString(c.getColumnIndexOrThrow("basic"))),
         hireDate = c.getString(c.getColumnIndexOrThrow("hire_date")),
+        exitDate = c.getString(c.getColumnIndexOrThrow("exit_date")) ?: "",
         employeeCode = c.getString(c.getColumnIndexOrThrow("employee_code")) ?: "",
         branchId = c.getString(c.getColumnIndexOrThrow("branch_id")) ?: "",
         departmentId = c.getString(c.getColumnIndexOrThrow("department_id")) ?: "",

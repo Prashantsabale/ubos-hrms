@@ -40,6 +40,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         sessionRole = session.roleName
+        AppContainer.prefs.sessionActive = true
         AppContainer.prefs.roleName = session.roleName
         AppContainer.prefs.actorName = session.displayName
 
@@ -106,6 +107,7 @@ class MainActivity : AppCompatActivity() {
                 AppContainer.audit.log("LOGOUT", "auth", AuthManager.current(this)?.username ?: "unknown",
                     "User signed out")
                 binding.drawerLayout.closeDrawers()
+                AppContainer.prefs.sessionActive = false
                 AuthManager.logout(this)
                 startActivity(Intent(this, AuthActivity::class.java))
                 finish()
@@ -165,6 +167,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         if (isFinishing) return
         if (AuthManager.current(this) == null) {
+            AppContainer.prefs.sessionActive = false
             startActivity(Intent(this, AuthActivity::class.java))
             finish()
         }
@@ -213,6 +216,7 @@ class MainActivity : AppCompatActivity() {
                         return@setOnClickListener
                     }
                     dialog.dismiss()
+                    AppContainer.prefs.sessionActive = false
                     Toast.makeText(this, R.string.password_changed, Toast.LENGTH_LONG).show()
                     startActivity(Intent(this, AuthActivity::class.java))
                     finish()

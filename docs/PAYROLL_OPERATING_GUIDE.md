@@ -62,7 +62,16 @@ Implemented: exact proration, half days, joining cap, run totals and breakdown p
 
 Future / owner decisions required: no-attendance policy, mid-month exits, TDS slab engine, payslip PDF, bank file export, US payroll.
 
-## 10. Open business-policy ambiguities (owner decision requested)
+## 10. Owner-approved policies (22 December 2026)
 
-1. Employees with **no attendance** in a period currently receive zero paid days and may fail AUD-08. Choose: full pay, zero pay, exclude, or block the run.
-2. **Mid-month exits** cannot be modelled without an exit date on the employee master.
+1. **No-attendance policy: manual attendance verification and approval required.**
+   - An employee with no evaluated attendance for the period gets an OPEN `MISSING_ATTENDANCE` payroll exception (a genuine zero-paid-day result is a different state and does not create this exception).
+   - Finalization is blocked while any exception is open.
+   - A holder of `APPROVE_ATTENDANCE` resolves it only after attendance has been recorded and evaluated; the resolution is audited, the employee payroll is recalculated and run totals are reconciled.
+2. **Mid-month exit policy: salary is prorated through the last working date.**
+   - Set the optional **Last working date** on the employee record.
+   - The eligible window is the intersection of the hire date, last working date and payroll period, using the existing calendar-day convention (denominator = days in month).
+   - Employees who exited before the period or have not joined are excluded from the run.
+   - The exit date is stored in the employee record and included in the run's calculation details.
+
+Remaining owner question: how to treat a **partial-day exit** (for example, exit at noon) is not defined; the current convention counts the last working date as a full eligible day.

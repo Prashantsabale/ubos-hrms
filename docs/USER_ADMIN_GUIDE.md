@@ -32,6 +32,7 @@ The top **VIEWING AS** selector lets the superuser inspect the app as another ro
 Bottom tab **Employees**:
 - Search by name, position or code; filter by branch or active status.
 - **+** adds an employee; tap a card to edit; **Delete** removes it (audited, with an outbox tombstone).
+- **Last working date** (optional, `YYYY-MM-DD`) prorates payroll through that date when the employee exits mid-month.
 
 ## 6. Attendance
 
@@ -57,6 +58,7 @@ Drawer → Audit log shows the most recent 200 events (immutable by convention; 
 | "Access denied for role …" | The inspected role lacks permission; switch back to SUPERUSER |
 | "Statutory rules unverified" | Attest the PT/LWF rule pack with an official source |
 | "Cannot finalize: critical Smart Audit findings" | Read the listed AUD codes and fix the data |
+| "Cannot finalize: N attendance exception(s)" | Record and evaluate attendance, then Payroll → Resolve attendance exception (needs approval permission) |
 | "An active payroll run already exists" | Reject or finish the existing run for that period |
 | App data lost after reinstall | Expected: uninstall clears the local database |
 

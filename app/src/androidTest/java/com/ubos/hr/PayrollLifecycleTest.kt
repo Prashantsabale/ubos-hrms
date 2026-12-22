@@ -50,6 +50,7 @@ class PayrollLifecycleTest {
         context.deleteDatabase("ubos.db")
         db = UbosDbHelper(context)
         prefs = AppPrefs(context)
+        prefs.sessionActive = true
         prefs.roleName = "SUPERUSER"
         prefs.actorName = "Prashant Sabale"
         prefs.branchId = "B1"
@@ -69,23 +70,87 @@ class PayrollLifecycleTest {
         db.close()
     }
 
-    private fun seedEmployeeWithFullAttendance(): Long {
-        val id = employees.add(Employee(name = "Test Employee", position = "Engineer",
-            salary = Money.of("30000"), basic = Money.of("30000"), hireDate = "2026-01-01",
-            employeeCode = "T-001", bankAccount = "ACCT-T1", pfApplicable = false,
-            esiApplicable = false, branchId = "B1", departmentId = "ADMIN"))
+    private fun newEmployee(code: String, exitDate: String = ""): Long =
+        employees.add(Employee(name = "Test $code", position = "Engineer",
+            salary = Money.of("31000"), basic = Money.of("31000"), hireDate = "2026-01-01",
+            exitDate = exitDate, employeeCode = code, bankAccount = "ACCT-$code",
+            pfApplicable = false, esiApplicable = false, branchId = "B1", departmentId = "ADMIN"))
+
+    /** Records and evaluates attendance from 1 December through [lastDay] (inclusive). */
+    private fun recordAttendanceThrough(id: Long, lastDay: Int) {
         val calendar = Calendar.getInstance()
-        for (day in 1..31) {
+        for (day in 1..lastDay) {
+            val dayString = "2026-12-%02d".format(day)
             calendar.clear()
             calendar.set(2026, Calendar.DECEMBER, day, 9, 0)
-            if (calendar.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY) continue
-            val inTime = calendar.timeInMillis
-            calendar.set(2026, Calendar.DECEMBER, day, 18, 0)
-            attendance.addPunch(id, inTime, "IN", "2026-12-%02d".format(day))
-            attendance.addPunch(id, calendar.timeInMillis, "OUT", "2026-12-%02d".format(day))
-            attendance.evaluate(id, "2026-12-%02d".format(day), ShiftPolicy())
+            if (calendar.get(Calendar.DAY_OF_WEEK) != Calendar.SUNDAY) {
+                val inTime = calendar.timeInMillis
+                calendar.set(2026, Calendar.DECEMBER, day, 18, 0)
+                attendance.addPunch(id, inTime, "IN", dayString)
+                attendance.addPunch(id, calendar.timeInMillis, "OUT", dayString)
+            }
+            attendance.evaluate(id, dayString, ShiftPolicy())
         }
+    }
+
+    private fun seedEmployeeWithFullAttendance(): Long {
+        val id = newEmployee("T-001")
+        recordAttendanceThrough(id, 31)
         return id
+    }
+
+    @Test
+    fun mid_month_exit_prorates_salary_through_last_working_date() {
+        val id = newEmployee("T-EX", exitDate = "2026-12-10")
+        recordAttendanceThrough(id, 10)
+        val runId = payroll.run("2026-12", "Prashant Sabale")
+        val result = payroll.results(runId).single()
+        // Eligible window 1..10 Dec = 10 paid days; 31000 / 31 * 10 = 10000.00
+        assertEquals(Money.of("10000.00"), result.basicProrated)
+        assertEquals(id, result.employeeId)
+    }
+
+    @Test
+    fun no_attendance_blocks_finalization_until_approved_resolution() {
+        val id = newEmployee("T-NA")
+        payroll.attestRulePack("MH-PT-LWF-2026-04-01-GAZETTE")
+        val runId = payroll.run("2026-12", "Prashant Sabale")
+
+        val exception = payroll.exceptions(runId).single()
+        assertEquals("OPEN", exception.status)
+        assertEquals("MISSING_ATTENDANCE", exception.type)
+        assertEquals(id, exception.employeeId)
+
+        payroll.approve(runId, "Finance Controller")
+        val blocked = runCatching { payroll.finalize(runId) }.exceptionOrNull()
+        assertTrue("Finalization must be blocked by the open exception: ${blocked?.message}",
+            blocked is IllegalStateException && blocked.message.orEmpty().contains("attendance exception"))
+
+        recordAttendanceThrough(id, 31)
+        payroll.resolveAttendanceException(runId, id)
+        assertEquals("RESOLVED", payroll.exceptions(runId).single().status)
+        assertEquals("Prashant Sabale", payroll.exceptions(runId).single().resolvedBy)
+    }
+
+    @Test
+    fun zero_paid_attendance_is_not_treated_as_missing_data() {
+        val id = newEmployee("T-ZERO")
+        // One evaluated absent day: records exist, paid days are legitimately zero.
+        attendance.evaluate(id, "2026-12-01", ShiftPolicy())
+        val runId = payroll.run("2026-12", "Prashant Sabale")
+        assertTrue("Zero-paid attendance must not create a missing-attendance exception",
+            payroll.exceptions(runId).isEmpty())
+    }
+
+    @Test
+    fun unauthorized_role_cannot_resolve_attendance_exception() {
+        newEmployee("T-DENY")
+        val runId = payroll.run("2026-12", "Prashant Sabale")
+        val exception = payroll.exceptions(runId).single()
+        prefs.roleName = "Employee (System)"
+        assertThrows(SecurityException::class.java) {
+            payroll.resolveAttendanceException(runId, exception.employeeId)
+        }
     }
 
     @Test
@@ -148,6 +213,18 @@ class PayrollLifecycleTest {
         assertThrows(IllegalStateException::class.java) {
             payroll.run("2026-12", "Prashant Sabale")
         }
+    }
+
+    @Test
+    fun unauthenticated_repository_access_is_denied_even_with_a_stale_role() {
+        seedEmployeeWithFullAttendance()
+        prefs.sessionActive = false
+        assertThrows(SecurityException::class.java) { employees.visible() }
+        assertThrows(SecurityException::class.java) { attendance.pendingPunches() }
+        assertThrows(SecurityException::class.java) { payroll.runs() }
+        assertThrows(SecurityException::class.java) { retail.items() }
+        assertThrows(SecurityException::class.java) { masters.definitions() }
+        assertThrows(SecurityException::class.java) { audit.recent(10) }
     }
 
     @Test

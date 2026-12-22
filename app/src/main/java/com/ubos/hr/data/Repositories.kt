@@ -22,8 +22,19 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** Fail-secure guard shared by every repository: no session, no data access. */
+internal fun requireSession(prefs: AppPrefs) {
+    if (!prefs.sessionActive) throw SecurityException("Authentication required")
+}
+
 class AppPrefs(context: Context) {
     private val p: SharedPreferences = context.getSharedPreferences("ubos_prefs", Context.MODE_PRIVATE)
+
+    /** Set only while an authenticated session is active; cleared on logout or expiry. */
+    var sessionActive: Boolean
+        get() = p.getBoolean("session_active", false)
+        set(v) = p.edit().putBoolean("session_active", v).apply()
+
     var roleName: String
         // Least privilege by default: nothing sensitive is accessible until a role is set.
         get() = p.getString("role", "Employee (System)") ?: "Employee (System)"
@@ -76,6 +87,7 @@ class AuditLogger(private val db: UbosDbHelper, private val prefs: AppPrefs) {
     }
 
     fun recent(limit: Int = 100): List<AuditEvent> {
+        requireSession(prefs)
         if (!RbacPolicy.can(prefs.roleName, Permission.VIEW_AUDIT_LOG)) {
             throw SecurityException("Role '${prefs.roleName}' cannot read the audit trail")
         }
@@ -117,6 +129,7 @@ class EmployeeRepository(
     }
 
     fun require(permission: Permission) {
+        requireSession(prefs)
         if (!RbacPolicy.can(prefs.roleName, permission)) {
             throw SecurityException("Role '${prefs.roleName}' lacks permission $permission")
         }
@@ -167,6 +180,14 @@ class EmployeeRepository(
         if (!Regex("\\d{4}-\\d{2}-\\d{2}").matches(e.hireDate)) {
             throw ValidationException("Hire date must be YYYY-MM-DD")
         }
+        if (e.exitDate.isNotBlank()) {
+            if (!Regex("\\d{4}-\\d{2}-\\d{2}").matches(e.exitDate)) {
+                throw ValidationException("Last working date must be YYYY-MM-DD")
+            }
+            if (e.exitDate < e.hireDate) {
+                throw ValidationException("Last working date cannot be before the hire date")
+            }
+        }
         if (e.salary < Money.ZERO) throw ValidationException("Salary cannot be negative")
         if (e.employeeCode.isBlank()) throw ValidationException("Employee code is required")
     }
@@ -179,6 +200,7 @@ class AttendanceRepository(
     private val prefs: AppPrefs,
 ) {
     private fun require(permission: Permission) {
+        requireSession(prefs)
         if (!RbacPolicy.can(prefs.roleName, permission)) {
             throw SecurityException("Role '${prefs.roleName}' lacks permission $permission")
         }
@@ -235,6 +257,7 @@ class AttendanceRepository(
     }
 
     fun evaluate(employeeId: Long, day: String, policy: ShiftPolicy, overlay: com.ubos.hr.domain.DayOverlay? = null): AttendanceResult {
+        requireSession(prefs)
         if (!RbacPolicy.can(prefs.roleName, Permission.EDIT_ATTENDANCE) &&
             !RbacPolicy.can(prefs.roleName, Permission.APPROVE_ATTENDANCE)) {
             throw SecurityException("Role '${prefs.roleName}' cannot evaluate attendance")
@@ -255,6 +278,17 @@ class AttendanceRepository(
 
     fun paidDays(employeeId: Long, fromDay: String, toDay: String): Double =
         paidDaysExact(employeeId, fromDay, toDay).toDouble()
+
+    /** True when evaluated attendance rows exist for the window (missing data != zero paid). */
+    fun hasRecords(employeeId: Long, fromDay: String, toDay: String): Boolean {
+        require(Permission.VIEW_ATTENDANCE)
+        requireEmployeeScope(employeeId)
+        db.readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM attendance_days WHERE employee_id=? AND day BETWEEN ? AND ?",
+            arrayOf(employeeId.toString(), fromDay, toDay)).use {
+            return it.moveToFirst() && it.getInt(0) > 0
+        }
+    }
 
     /** Exact paid days (half days preserved) for payroll proration. */
     fun paidDaysExact(employeeId: Long, fromDay: String, toDay: String): BigDecimal {
@@ -309,6 +343,7 @@ class PayrollRepository(
     private val attendance: AttendanceRepository,
 ) {
     private fun require(permission: Permission) {
+        requireSession(prefs)
         if (!RbacPolicy.can(prefs.roleName, permission)) {
             throw SecurityException("Role '${prefs.roleName}' lacks permission $permission")
         }
@@ -362,11 +397,14 @@ class PayrollRepository(
             }
         }
         val pack = db.rulePack()
-        val employees = scopedEmployees().filter { it.active }
+        // Employees outside the period window (not yet joined, or exited before it) are not payable.
+        val employees = scopedEmployees().filter {
+            it.active && com.ubos.hr.domain.PayrollCalendar.of(period, it.hireDate, it.exitDate).eligibleDays > 0
+        }
         val dbw = db.writableDatabase
         var runId = 0L
         var netTotal = Money.ZERO
-        var headcount = 0
+        var exceptionCount = 0
         dbw.beginTransaction()
         try {
             runId = dbw.insert("payroll_runs", null, android.content.ContentValues().apply {
@@ -376,36 +414,22 @@ class PayrollRepository(
                 put("headcount", employees.size)
             })
             employees.forEach { e ->
-                val paid = attendance.paidDaysExact(e.id, "$period-01", "$period-31")
-                val calendar = com.ubos.hr.domain.PayrollCalendar.of(period, e.hireDate)
-                val resolved = com.ubos.hr.domain.PayrollCalendar.resolvePaidDays(paid, calendar)
-                val otMinutes = attendance.days(e.id).filter { it.day.startsWith(period) }.sumOf { it.otMinutes }
-                val input = PayrollInput(
-                    employeeId = e.id, employeeCode = e.employeeCode,
-                    basic = e.basic, hra = e.hra, conveyance = e.conveyance,
-                    specialAllowance = e.specialAllowance, incentive = e.incentive,
-                    paidDays = resolved.wholeDays, paidDaysExact = resolved.exactDays,
-                    denominatorDays = calendar.daysInMonth,
-                    otHours = BigDecimal.valueOf(otMinutes.toLong())
-                        .divide(BigDecimal("60"), 2, java.math.RoundingMode.HALF_UP),
-                    bankAccount = e.bankAccount, stateCode = e.stateCode,
-                    pfApplicable = e.pfApplicable, esiApplicable = e.esiApplicable, rule = pack)
-                val calculated = PayrollEngine.calculate(input)
-                val stored = calculated.copy(warnings = (calculated.warnings + resolved.warnings).distinct())
-                dbw.insert("payroll_results", null, android.content.ContentValues().apply {
-                    put("run_id", runId); put("employee_id", e.id); put("employee_code", e.employeeCode)
-                    put("gross", stored.gross.toPlainString()); put("net", stored.net.toPlainString())
-                    put("deductions", stored.totalDeductions.toPlainString())
-                    put("employer_cost", stored.employerCost.toPlainString())
-                    put("formula_version", stored.formulaVersion)
-                    put("warnings", stored.warnings.joinToString(","))
-                    put("payload_json", com.ubos.hr.data.payrollResultToJson(stored))
-                })
+                val computed = calculateFor(e, period, pack)
+                val stored = computed.result
+                dbw.insert("payroll_results", null, resultValues(runId, e, stored))
+                if (com.ubos.hr.domain.AttendanceExceptionPolicy.requiresVerification(computed.state)) {
+                    dbw.insertWithOnConflict("payroll_exceptions", null, android.content.ContentValues().apply {
+                        put("run_id", runId); put("employee_id", e.id)
+                        put("type", com.ubos.hr.domain.AttendanceExceptionPolicy.TYPE_MISSING_ATTENDANCE)
+                        put("status", com.ubos.hr.domain.AttendanceExceptionPolicy.STATUS_OPEN)
+                        put("created_at", System.currentTimeMillis())
+                    }, android.database.sqlite.SQLiteDatabase.CONFLICT_IGNORE)
+                    exceptionCount++
+                }
                 netTotal = Money.round(netTotal + stored.net)
-                headcount++
             }
             dbw.update("payroll_runs", android.content.ContentValues().apply {
-                put("headcount", headcount)
+                put("headcount", employees.size)
                 put("net_total", netTotal.toPlainString())
                 put("bank_advice_total", netTotal.toPlainString())
             }, "_id=?", arrayOf(runId.toString()))
@@ -414,8 +438,163 @@ class PayrollRepository(
             dbw.endTransaction()
         }
         audit.log("CREATE_PAYROLL_RUN", "payroll_runs", runId.toString(),
-            "Draft run for $period by $maker · $headcount heads · net $netTotal")
+            "Draft run for $period by $maker · ${employees.size} heads · net $netTotal · " +
+                "$exceptionCount attendance exception(s)")
         return runId
+    }
+
+    private data class EmployeePayroll(
+        val result: PayrollResult,
+        val state: com.ubos.hr.domain.AttendanceState,
+    )
+
+    /** Single calculation path shared by run creation and post-approval recalculation. */
+    private fun calculateFor(e: Employee, period: String,
+                             pack: com.ubos.hr.domain.RulePack): EmployeePayroll {
+        val from = "$period-01"; val to = "$period-31"
+        val paid = attendance.paidDaysExact(e.id, from, to)
+        val hasRecords = attendance.hasRecords(e.id, from, to)
+        val calendar = com.ubos.hr.domain.PayrollCalendar.of(period, e.hireDate, e.exitDate)
+        val resolved = com.ubos.hr.domain.PayrollCalendar.resolvePaidDays(paid, calendar)
+        val state = com.ubos.hr.domain.AttendanceExceptionPolicy.classify(
+            com.ubos.hr.domain.AttendanceSnapshot(hasRecords, resolved.exactDays))
+        val otMinutes = attendance.days(e.id).filter { it.day.startsWith(period) }.sumOf { it.otMinutes }
+        val input = PayrollInput(
+            employeeId = e.id, employeeCode = e.employeeCode,
+            basic = e.basic, hra = e.hra, conveyance = e.conveyance,
+            specialAllowance = e.specialAllowance, incentive = e.incentive,
+            paidDays = resolved.wholeDays, paidDaysExact = resolved.exactDays,
+            denominatorDays = calendar.daysInMonth,
+            otHours = BigDecimal.valueOf(otMinutes.toLong())
+                .divide(BigDecimal("60"), 2, java.math.RoundingMode.HALF_UP),
+            bankAccount = e.bankAccount, stateCode = e.stateCode,
+            pfApplicable = e.pfApplicable, esiApplicable = e.esiApplicable, rule = pack)
+        val calculated = PayrollEngine.calculate(input)
+        val warnings = (calculated.warnings + resolved.warnings +
+            listOfNotNull(com.ubos.hr.domain.AttendanceExceptionPolicy.warningFor(state))).distinct()
+        return EmployeePayroll(calculated.copy(warnings = warnings), state)
+    }
+
+    private fun resultValues(runId: Long, e: Employee, stored: PayrollResult) =
+        android.content.ContentValues().apply {
+            put("run_id", runId); put("employee_id", e.id); put("employee_code", e.employeeCode)
+            put("gross", stored.gross.toPlainString()); put("net", stored.net.toPlainString())
+            put("deductions", stored.totalDeductions.toPlainString())
+            put("employer_cost", stored.employerCost.toPlainString())
+            put("formula_version", stored.formulaVersion)
+            put("warnings", stored.warnings.joinToString(","))
+            put("payload_json", com.ubos.hr.data.payrollResultToJson(stored))
+        }
+
+    private fun periodOf(runId: Long): String {
+        db.readableDatabase.rawQuery("SELECT period FROM payroll_runs WHERE _id=?",
+            arrayOf(runId.toString())).use { if (it.moveToFirst()) return it.getString(0) }
+        throw NoSuchElementException("Payroll run $runId does not exist")
+    }
+
+    private fun rulePackOf(runId: Long): com.ubos.hr.domain.RulePack {
+        var json = ""
+        db.readableDatabase.rawQuery("SELECT rule_pack_json FROM payroll_runs WHERE _id=?",
+            arrayOf(runId.toString())).use { if (it.moveToFirst()) json = it.getString(0) ?: "" }
+        return if (json.isBlank()) db.rulePack() else jsonToRulePack(json)
+    }
+
+    /** Sum of persisted employee net pay; no extra RBAC coupling for internal reconciliation. */
+    private fun sumNet(runId: Long): BigDecimal {
+        var total = Money.ZERO
+        db.readableDatabase.rawQuery("SELECT net FROM payroll_results WHERE run_id=?",
+            arrayOf(runId.toString())).use { c ->
+            while (c.moveToNext()) total = Money.round(total + Money.of(c.getString(0)))
+        }
+        return total
+    }
+
+    private fun openExceptionCount(runId: Long): Int {
+        db.readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM payroll_exceptions WHERE run_id=? AND status=?",
+            arrayOf(runId.toString(), com.ubos.hr.domain.AttendanceExceptionPolicy.STATUS_OPEN)).use {
+            return if (it.moveToFirst()) it.getInt(0) else 0
+        }
+    }
+
+    /** Attendance exceptions for a run; OPEN rows block finalization. */
+    fun exceptions(runId: Long): List<PayrollExceptionRow> {
+        require(Permission.VIEW_PAYROLL)
+        requireRunScope(runId)
+        val out = mutableListOf<PayrollExceptionRow>()
+        db.readableDatabase.rawQuery(
+            """SELECT x._id, x.run_id, x.employee_id, COALESCE(e.employee_code,''), COALESCE(e.name,''),
+                      x.type, x.status, x.created_at, x.resolved_at, x.resolved_by, x.note
+               FROM payroll_exceptions x LEFT JOIN employees e ON e._id = x.employee_id
+               WHERE x.run_id=? ORDER BY CASE x.status WHEN 'OPEN' THEN 0 ELSE 1 END, x._id""",
+            arrayOf(runId.toString())).use { c ->
+            while (c.moveToNext()) out.add(PayrollExceptionRow(
+                c.getLong(0), c.getLong(1), c.getLong(2), c.getString(3), c.getString(4),
+                c.getString(5), c.getString(6), c.getLong(7),
+                if (c.isNull(8)) null else c.getLong(8), c.getString(9) ?: "", c.getString(10) ?: ""))
+        }
+        return out
+    }
+
+    /**
+     * Owner-approved no-attendance policy: an authorized attendance approver confirms
+     * that attendance has been recorded and evaluated for the employee. The employee's
+     * payroll is recalculated, the run totals are reconciled, and the exception closes.
+     */
+    fun resolveAttendanceException(runId: Long, employeeId: Long,
+                                   note: String = "Attendance verified and approved"): PayrollResult {
+        requireSession(prefs)
+        if (!com.ubos.hr.domain.AttendanceExceptionPolicy.canResolve(
+                RbacPolicy.can(prefs.roleName, Permission.APPROVE_ATTENDANCE))) {
+            throw SecurityException("Role '${prefs.roleName}' cannot approve attendance exceptions")
+        }
+        requireRunScope(runId)
+        val header = runHeader(runId)
+        if (com.ubos.hr.domain.PayrollApproval.isImmutable(header.status)) {
+            throw IllegalStateException("Run is finalized and immutable")
+        }
+        val employee = db.employee(employeeId)
+            ?: throw IllegalArgumentException("Employee $employeeId does not exist")
+        val period = periodOf(runId)
+        var open = false
+        db.readableDatabase.rawQuery(
+            "SELECT status FROM payroll_exceptions WHERE run_id=? AND employee_id=? AND type=?",
+            arrayOf(runId.toString(), employeeId.toString(),
+                com.ubos.hr.domain.AttendanceExceptionPolicy.TYPE_MISSING_ATTENDANCE)).use {
+            open = it.moveToFirst() && it.getString(0) == com.ubos.hr.domain.AttendanceExceptionPolicy.STATUS_OPEN
+        }
+        if (!open) throw IllegalStateException("No open attendance exception for this employee in the run")
+        if (!attendance.hasRecords(employeeId, "$period-01", "$period-31")) {
+            throw IllegalStateException(
+                "Attendance is still missing. Record, evaluate and approve attendance first - nothing is invented.")
+        }
+        val computed = calculateFor(employee, period, rulePackOf(runId))
+        val dbw = db.writableDatabase
+        dbw.beginTransaction()
+        try {
+            val updated = dbw.update("payroll_results", resultValues(runId, employee, computed.result),
+                "run_id=? AND employee_id=?", arrayOf(runId.toString(), employeeId.toString()))
+            if (updated != 1) throw IllegalStateException("Payroll result row missing; rerun the payroll")
+            val netTotal = sumNet(runId)
+            dbw.update("payroll_runs", android.content.ContentValues().apply {
+                put("net_total", netTotal.toPlainString())
+                put("bank_advice_total", netTotal.toPlainString())
+            }, "_id=? AND status<>?", arrayOf(runId.toString(),
+                com.ubos.hr.domain.PayrollApproval.FINALIZED))
+            dbw.update("payroll_exceptions", android.content.ContentValues().apply {
+                put("status", com.ubos.hr.domain.AttendanceExceptionPolicy.STATUS_RESOLVED)
+                put("resolved_at", System.currentTimeMillis())
+                put("resolved_by", prefs.actorName)
+                put("note", note)
+            }, "run_id=? AND employee_id=? AND status=?", arrayOf(runId.toString(),
+                employeeId.toString(), com.ubos.hr.domain.AttendanceExceptionPolicy.STATUS_OPEN))
+            dbw.setTransactionSuccessful()
+        } finally {
+            dbw.endTransaction()
+        }
+        audit.log("RESOLVE_ATTENDANCE_EXCEPTION", "payroll_runs", runId.toString(),
+            "Employee $employeeId attendance verified and approved by ${prefs.actorName}; payroll recalculated")
+        return computed.result
     }
 
     private data class RunHeader(val status: String, val maker: String, val checker: String)
@@ -457,19 +636,22 @@ class PayrollRepository(
 
     fun findings(runId: Long): List<com.ubos.hr.domain.AuditFinding> {
         require(Permission.VIEW_PAYROLL)
-        var packJson = ""; var maker = ""; var checker = ""; var status = ""
+        var packJson = ""; var maker = ""; var checker = ""; var status = ""; var period = ""
         var netTotal = Money.ZERO
         db.readableDatabase.rawQuery(
-            "SELECT rule_pack_json, maker, checker, status, net_total FROM payroll_runs WHERE _id=?",
+            "SELECT rule_pack_json, maker, checker, status, net_total, period FROM payroll_runs WHERE _id=?",
             arrayOf(runId.toString())).use {
             if (it.moveToFirst()) {
                 packJson = it.getString(0) ?: ""; maker = it.getString(1) ?: ""
                 checker = it.getString(2) ?: ""; status = it.getString(3) ?: ""
-                netTotal = Money.of(it.getString(4))
+                netTotal = Money.of(it.getString(4)); period = it.getString(5) ?: ""
             }
         }
         val results = results(runId)
-        val roster = scopedEmployees().count { it.active }
+        // Same payable roster rule as run creation: active, in scope, inside the hire/exit window.
+        val roster = if (period.isBlank()) 0 else scopedEmployees().count {
+            it.active && com.ubos.hr.domain.PayrollCalendar.of(period, it.hireDate, it.exitDate).eligibleDays > 0
+        }
         return SmartAudit.run(BatchContext(
             results = results,
             employees = scopedEmployees().map {
@@ -554,6 +736,11 @@ class PayrollRepository(
                 "Cannot finalize: run must be APPROVED by a checker different from the maker " +
                 "(status=${header.status}, checker=${header.checker.ifBlank { "none" }})")
         }
+        val openExceptions = openExceptionCount(runId)
+        if (com.ubos.hr.domain.AttendanceExceptionPolicy.blocksFinalization(openExceptions)) {
+            throw IllegalStateException(
+                "Cannot finalize: $openExceptions attendance exception(s) require verification and approval")
+        }
         val critical = findings(runId).filter { !it.passed && it.check.severity == "CRITICAL" }
         if (critical.isNotEmpty()) {
             throw IllegalStateException("Cannot finalize: critical Smart Audit findings: " +
@@ -593,6 +780,7 @@ class RetailAuditRepository(
     private val prefs: AppPrefs,
 ) {
     private fun require(permission: Permission) {
+        requireSession(prefs)
         if (!RbacPolicy.can(prefs.roleName, permission)) {
             throw SecurityException("Role '${prefs.roleName}' lacks permission $permission")
         }
@@ -645,6 +833,7 @@ class MasterStudioRepository(
     private val prefs: AppPrefs,
 ) {
     private fun require(permission: Permission) {
+        requireSession(prefs)
         if (!RbacPolicy.can(prefs.roleName, permission)) {
             throw SecurityException("Role '${prefs.roleName}' lacks permission $permission")
         }
